@@ -112,6 +112,31 @@ class HibetaSelectionTest(unittest.TestCase):
         # 베타 워밍업(253일) 후 월초에만 구성이 바뀜 → 소수 회(매일 아님).
         self.assertLessEqual(changes, 4)
 
+    def test_stale_member_triggers_midmonth_reselect(self):
+        """R6 후속(a): 바스켓 종목 봉이 3세션 넘게 끊기면 같은 달에도 다시 고른다(≤3세션은 유지)."""
+        dates, closes, betas = _beta_panel(n=300)
+        names = [s for s in closes if s != "QQQ"]
+        strat = HB.HibetaBasket(names)
+        st: dict = {}
+        hist = {s: [] for s in ["QQQ"] + names}
+        stop_at, first = None, None
+        for t, d in enumerate(dates):
+            for s in ["QQQ"] + names:
+                if s == "B30" and stop_at is not None and t >= stop_at:
+                    continue                      # B30(최고베타) 캐시 멈춤
+                px = closes[s][t]
+                hist[s].append(Candle(s, d, px, px, px, px, 1e6))
+            w = strat.decide(hist, st)
+            if first is None and "B30" in w and t >= 260 and d.day <= 10:
+                first, stop_at = t, t + 1         # 월초 선택 직후 정체 시작
+            if stop_at is not None and t - stop_at in (0, 1, 2):
+                self.assertIn("B30", w)           # 3세션 이내 지연 → 유지(엔진 대기)
+            if stop_at is not None and t - stop_at == 3:
+                self.assertNotIn("B30", w)        # 4세션째 → 재선택
+                self.assertEqual(len(w), 10)
+                return
+        self.fail("시나리오 미도달")
+
     def test_hibeta_no_lookahead(self):
         dates, closes, betas = _beta_panel(n=270)
         names = [s for s in closes if s != "QQQ"]

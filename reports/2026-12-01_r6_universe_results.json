@@ -1,0 +1,719 @@
+{
+  "fresh_cutoff": "2026-11-27",
+  "old_refresh": {
+    "n": 40,
+    "list": [
+      "QQQ",
+      "TQQQ",
+      "SQQQ",
+      "SPY",
+      "SPXL",
+      "TECL",
+      "SOXL",
+      "UVXY",
+      "BSV",
+      "SMH",
+      "BIL",
+      "SHY",
+      "TMF",
+      "AGG",
+      "PSQ",
+      "IBIT",
+      "MSTR",
+      "COIN",
+      "NVDA",
+      "AMD",
+      "AVGO",
+      "MU",
+      "MRVL",
+      "SMCI",
+      "LRCX",
+      "KLAC",
+      "AMAT",
+      "QCOM",
+      "NXPI",
+      "TXN",
+      "ADI",
+      "AAPL",
+      "MSFT",
+      "AMZN",
+      "META",
+      "GOOGL",
+      "TSLA",
+      "NFLX",
+      "ORCL",
+      "ADBE"
+    ],
+    "n_single_stocks": 24,
+    "hibeta_covered": [
+      "NVDA",
+      "AMD",
+      "AVGO",
+      "MU",
+      "MRVL",
+      "SMCI",
+      "LRCX",
+      "KLAC",
+      "AMAT",
+      "QCOM",
+      "NXPI",
+      "TXN",
+      "ADI",
+      "AAPL",
+      "MSFT",
+      "AMZN",
+      "META",
+      "GOOGL",
+      "TSLA",
+      "NFLX",
+      "ORCL",
+      "ADBE",
+      "COIN",
+      "MSTR"
+    ]
+  },
+  "universe": {
+    "hibeta": {
+      "n_list": 63,
+      "n_cached": 46,
+      "n_fresh": 24,
+      "n_stale": 22,
+      "missing_from_cache": [
+        "ON",
+        "MCHP",
+        "TEAM",
+        "MPWR",
+        "SQ",
+        "NCLH",
+        "RCL",
+        "DAL",
+        "UAL",
+        "CZR",
+        "MGM",
+        "ENPH",
+        "GM",
+        "F",
+        "WDC",
+        "STX",
+        "GEV"
+      ],
+      "fresh": [
+        "NVDA",
+        "AMD",
+        "AVGO",
+        "MU",
+        "MRVL",
+        "SMCI",
+        "LRCX",
+        "KLAC",
+        "AMAT",
+        "QCOM",
+        "NXPI",
+        "TXN",
+        "ADI",
+        "AAPL",
+        "MSFT",
+        "AMZN",
+        "META",
+        "GOOGL",
+        "TSLA",
+        "NFLX",
+        "ORCL",
+        "ADBE",
+        "COIN",
+        "MSTR"
+      ],
+      "stale_since": {
+        "2026-09-22": 22
+      },
+      "stale": {
+        "CRM": "2026-09-22",
+        "NOW": "2026-09-22",
+        "INTU": "2026-09-22",
+        "PLTR": "2026-09-22",
+        "CRWD": "2026-09-22",
+        "PANW": "2026-09-22",
+        "SNOW": "2026-09-22",
+        "DDOG": "2026-09-22",
+        "NET": "2026-09-22",
+        "FTNT": "2026-09-22",
+        "WDAY": "2026-09-22",
+        "APP": "2026-09-22",
+        "ANET": "2026-09-22",
+        "PYPL": "2026-09-22",
+        "HOOD": "2026-09-22",
+        "UBER": "2026-09-22",
+        "ABNB": "2026-09-22",
+        "CCL": "2026-09-22",
+        "FSLR": "2026-09-22",
+        "ALB": "2026-09-22",
+        "DELL": "2026-09-22",
+        "AXON": "2026-09-22"
+      },
+      "fresh_eq_refreshed": true,
+      "fresh_not_in_refresh": [],
+      "refreshed_but_stale": []
+    },
+    "ndx_100": {
+      "n_list": 100,
+      "n_cached": 75,
+      "n_fresh": 21,
+      "n_stale": 54,
+      "missing_from_cache": [
+        "CSX",
+        "ROP",
+        "PAYX",
+        "FANG",
+        "EA",
+        "KHC",
+        "VRSK",
+        "CTSH",
+        "GEHC",
+        "CCEP",
+        "ON",
+        "ANSS",
+        "TEAM",
+        "WBD",
+        "ILMN",
+        "MDB",
+        "LIN",
+        "DLTR",
+        "ENPH",
+        "DASH",
+        "MRNA",
+        "GFS",
+        "WBA",
+        "SIRI",
+        "DOCU"
+      ],
+      "fresh": [
+        "AAPL",
+        "MSFT",
+        "NVDA",
+        "AMZN",
+        "META",
+        "GOOGL",
+        "AVGO",
+        "TSLA",
+        "NFLX",
+        "ADBE",
+        "AMD",
+        "QCOM",
+        "TXN",
+        "AMAT",
+        "ADI",
+        "MU",
+        "LRCX",
+        "KLAC",
+        "MRVL",
+        "NXPI",
+        "SMCI"
+      ],
+      "stale_since": {
+        "2026-09-22": 54
+      },
+      "stale": {
+        "GOOG": "2026-09-22",
+        "COST": "2026-09-22",
+        "PEP": "2026-09-22",
+        "CSCO": "2026-09-22",
+        "TMUS": "2026-09-22",
+        "INTC": "2026-09-22",
+        "CMCSA": "2026-09-22",
+        "AMGN": "2026-09-22",
+        "INTU": "2026-09-22",
+        "HON": "2026-09-22",
+        "BKNG": "2026-09-22",
+        "ISRG": "2026-09-22",
+        "VRTX": "2026-09-22",
+        "ADP": "2026-09-22",
+        "GILD": "2026-09-22",
+        "REGN": "2026-09-22",
+        "MDLZ": "2026-09-22",
+        "PANW": "2026-09-22",
+        "SNPS": "2026-09-22",
+        "CDNS": "2026-09-22",
+        "MELI": "2026-09-22",
+        "PYPL": "2026-09-22",
+        "MAR": "2026-09-22",
+        "ABNB": "2026-09-22",
+        "ORLY": "2026-09-22",
+        "CTAS": "2026-09-22",
+        "WDAY": "2026-09-22",
+        "FTNT": "2026-09-22",
+        "ADSK": "2026-09-22",
+        "PCAR": "2026-09-22",
+        "CPRT": "2026-09-22",
+        "MNST": "2026-09-22",
+        "AEP": "2026-09-22",
+        "KDP": "2026-09-22",
+        "ODFL": "2026-09-22",
+        "CHTR": "2026-09-22",
+        "ROST": "2026-09-22",
+        "FAST": "2026-09-22",
+        "DDOG": "2026-09-22",
+        "EXC": "2026-09-22",
+        "XEL": "2026-09-22",
+        "LULU": "2026-09-22",
+        "IDXX": "2026-09-22",
+        "TTD": "2026-09-22",
+        "BKR": "2026-09-22",
+        "CSGP": "2026-09-22",
+        "DXCM": "2026-09-22",
+        "ZS": "2026-09-22",
+        "BIIB": "2026-09-22",
+        "CRWD": "2026-09-22",
+        "PDD": "2026-09-22",
+        "APP": "2026-09-22",
+        "ARM": "2026-09-22",
+        "CEG": "2026-09-22"
+      },
+      "fresh_eq_refreshed": true,
+      "fresh_not_in_refresh": [],
+      "refreshed_but_stale": []
+    }
+  },
+  "ledgers": {
+    "hibeta_basket": {
+      "sessions": 45,
+      "flat_at_1000_sessions": 1,
+      "last_equity": [
+        "2026-11-30",
+        645.0760601753675,
+        23.242380546860087
+      ],
+      "n_trades_unit": 10,
+      "traded_symbols": [
+        "AMAT",
+        "AMD",
+        "AVGO",
+        "COIN",
+        "KLAC",
+        "LRCX",
+        "MRVL",
+        "MSTR",
+        "MU",
+        "SMCI"
+      ],
+      "traded_stale": {},
+      "traded_outside_refresh": {},
+      "pending": [
+        "AMAT",
+        "AMD",
+        "AVGO",
+        "COIN",
+        "KLAC",
+        "LRCX",
+        "MRVL",
+        "MSTR",
+        "MU",
+        "SMCI"
+      ],
+      "pending_stale": {},
+      "last_applied": [
+        "AMAT",
+        "AMD",
+        "AVGO",
+        "COIN",
+        "KLAC",
+        "LRCX",
+        "MRVL",
+        "MSTR",
+        "MU",
+        "SMCI"
+      ],
+      "held": [
+        "AMAT",
+        "AMD",
+        "AVGO",
+        "COIN",
+        "KLAC",
+        "LRCX",
+        "MRVL",
+        "MSTR",
+        "MU",
+        "SMCI"
+      ],
+      "held_stale": {},
+      "strategy_state": {
+        "last_weights": {
+          "MU": 0.1,
+          "MRVL": 0.1,
+          "AMD": 0.1,
+          "SMCI": 0.1,
+          "LRCX": 0.1,
+          "AMAT": 0.1,
+          "KLAC": 0.1,
+          "MSTR": 0.1,
+          "COIN": 0.1,
+          "AVGO": 0.1
+        },
+        "last_month": [
+          2026,
+          11
+        ]
+      }
+    },
+    "simple_hibeta": {
+      "sessions": 45,
+      "flat_at_1000_sessions": 1,
+      "last_equity": [
+        "2026-11-30",
+        693.810293869204,
+        24.309384357214753
+      ],
+      "n_trades_unit": 85,
+      "traded_symbols": [
+        "AMAT",
+        "AMD",
+        "AVGO",
+        "COIN",
+        "KLAC",
+        "LRCX",
+        "MRVL",
+        "MSTR",
+        "MU",
+        "NVDA",
+        "ORCL",
+        "QCOM",
+        "SMCI"
+      ],
+      "traded_stale": {},
+      "traded_outside_refresh": {},
+      "pending": [
+        "AMAT",
+        "AMD",
+        "KLAC",
+        "LRCX",
+        "MRVL",
+        "MSTR",
+        "MU",
+        "NVDA",
+        "ORCL",
+        "SMCI"
+      ],
+      "pending_stale": {},
+      "last_applied": [
+        "AMAT",
+        "AMD",
+        "KLAC",
+        "LRCX",
+        "MRVL",
+        "MSTR",
+        "MU",
+        "NVDA",
+        "ORCL",
+        "SMCI"
+      ],
+      "held": [
+        "AMAT",
+        "AMD",
+        "KLAC",
+        "LRCX",
+        "MRVL",
+        "MSTR",
+        "MU",
+        "NVDA",
+        "ORCL",
+        "SMCI"
+      ],
+      "held_stale": {},
+      "strategy_state": {}
+    },
+    "buffer_hibeta": {
+      "sessions": 45,
+      "flat_at_1000_sessions": 1,
+      "last_equity": [
+        "2026-11-30",
+        695.7401791573552,
+        24.84345630812412
+      ],
+      "n_trades_unit": 29,
+      "traded_symbols": [
+        "AMAT",
+        "AMD",
+        "AVGO",
+        "COIN",
+        "KLAC",
+        "LRCX",
+        "MRVL",
+        "MSTR",
+        "MU",
+        "SMCI"
+      ],
+      "traded_stale": {},
+      "traded_outside_refresh": {},
+      "pending": [],
+      "pending_stale": {},
+      "last_applied": [],
+      "held": [],
+      "held_stale": {},
+      "strategy_state": {
+        "invested": false
+      }
+    },
+    "ftlt_hibeta": {
+      "sessions": 45,
+      "flat_at_1000_sessions": 1,
+      "last_equity": [
+        "2026-11-30",
+        661.4893620110249,
+        23.24909217352809
+      ],
+      "n_trades_unit": 66,
+      "traded_symbols": [
+        "AMAT",
+        "AMD",
+        "AVGO",
+        "COIN",
+        "KLAC",
+        "LRCX",
+        "MRVL",
+        "MSTR",
+        "MU",
+        "NVDA",
+        "QCOM",
+        "SHY",
+        "SMCI"
+      ],
+      "traded_stale": {},
+      "traded_outside_refresh": {},
+      "pending": [
+        "SHY"
+      ],
+      "pending_stale": {},
+      "last_applied": [
+        "SHY"
+      ],
+      "held": [
+        "SHY"
+      ],
+      "held_stale": {},
+      "strategy_state": {}
+    },
+    "ftlt_hibeta_psq": {
+      "sessions": 45,
+      "flat_at_1000_sessions": 1,
+      "last_equity": [
+        "2026-11-30",
+        649.9078146739843,
+        22.828790168512754
+      ],
+      "n_trades_unit": 68,
+      "traded_symbols": [
+        "AMAT",
+        "AMD",
+        "AVGO",
+        "COIN",
+        "KLAC",
+        "LRCX",
+        "MRVL",
+        "MSTR",
+        "MU",
+        "NVDA",
+        "PSQ",
+        "QCOM",
+        "SHY",
+        "SMCI"
+      ],
+      "traded_stale": {},
+      "traded_outside_refresh": {},
+      "pending": [
+        "SHY"
+      ],
+      "pending_stale": {},
+      "last_applied": [
+        "SHY"
+      ],
+      "held": [
+        "SHY"
+      ],
+      "held_stale": {},
+      "strategy_state": {}
+    },
+    "holygrail_hibeta": {
+      "sessions": 45,
+      "flat_at_1000_sessions": 1,
+      "last_equity": [
+        "2026-11-30",
+        752.8035339786148,
+        26.62323868572066
+      ],
+      "n_trades_unit": 60,
+      "traded_symbols": [
+        "AMAT",
+        "AMD",
+        "AVGO",
+        "COIN",
+        "KLAC",
+        "LRCX",
+        "MRVL",
+        "MSTR",
+        "MU",
+        "QCOM",
+        "SHY",
+        "SMCI"
+      ],
+      "traded_stale": {},
+      "traded_outside_refresh": {},
+      "pending": [
+        "SHY"
+      ],
+      "pending_stale": {},
+      "last_applied": [
+        "SHY"
+      ],
+      "held": [
+        "SHY"
+      ],
+      "held_stale": {},
+      "strategy_state": {}
+    },
+    "mom_top5_ndx": {
+      "sessions": 45,
+      "flat_at_1000_sessions": 45,
+      "last_equity": [
+        "2026-11-30",
+        1000.0,
+        36.0
+      ],
+      "n_trades_unit": 0,
+      "traded_symbols": [],
+      "traded_stale": {},
+      "traded_outside_refresh": {},
+      "pending": [
+        "AMAT",
+        "AMD",
+        "INTC",
+        "MRVL",
+        "MU"
+      ],
+      "pending_stale": {
+        "INTC": "2026-09-22"
+      },
+      "last_applied": [],
+      "held": [],
+      "held_stale": {},
+      "strategy_state": {
+        "period": [
+          2026,
+          11
+        ],
+        "weights": {
+          "MU": 0.2,
+          "MRVL": 0.2,
+          "INTC": 0.2,
+          "AMD": 0.2,
+          "AMAT": 0.2
+        }
+      }
+    },
+    "ep_gap_swing": {
+      "sessions": 45,
+      "flat_at_1000_sessions": 18,
+      "last_equity": [
+        "2026-11-30",
+        956.209606016791,
+        34.40514756150474
+      ],
+      "n_trades_unit": 6,
+      "traded_symbols": [
+        "ADI",
+        "NVDA",
+        "SMCI"
+      ],
+      "traded_stale": {},
+      "traded_outside_refresh": {},
+      "pending": [],
+      "pending_stale": {},
+      "last_applied": [],
+      "held": [],
+      "held_stale": {},
+      "strategy_state": {
+        "holds": {}
+      }
+    }
+  },
+  "stale_mode_date": "2026-09-22",
+  "counterfactual_hibeta": {
+    "asof": "2026-09-22",
+    "full": [
+      "AMAT",
+      "AMD",
+      "COIN",
+      "HOOD",
+      "KLAC",
+      "LRCX",
+      "MRVL",
+      "MSTR",
+      "MU",
+      "SMCI"
+    ],
+    "truncated": [
+      "AMAT",
+      "AMD",
+      "AVGO",
+      "COIN",
+      "KLAC",
+      "LRCX",
+      "MRVL",
+      "MSTR",
+      "MU",
+      "SMCI"
+    ],
+    "overlap": 9,
+    "full_only": [
+      "HOOD"
+    ]
+  },
+  "mom_replay": [
+    {
+      "decision_date": "2026-09-28",
+      "picks": [
+        "MU",
+        "INTC",
+        "AMD",
+        "MRVL",
+        "LRCX"
+      ],
+      "stale_picks": [
+        "INTC"
+      ],
+      "would_fill": false
+    },
+    {
+      "decision_date": "2026-10-01",
+      "picks": [
+        "MU",
+        "INTC",
+        "AMD",
+        "MRVL",
+        "LRCX"
+      ],
+      "stale_picks": [
+        "INTC"
+      ],
+      "would_fill": false
+    },
+    {
+      "decision_date": "2026-11-02",
+      "picks": [
+        "MU",
+        "MRVL",
+        "INTC",
+        "AMD",
+        "AMAT"
+      ],
+      "stale_picks": [
+        "INTC"
+      ],
+      "would_fill": false
+    }
+  ],
+  "conditions": {
+    "fresh_eq_refreshed_hibeta": true,
+    "fresh_eq_refreshed_ndx": true,
+    "mom_pending_has_stale": true
+  },
+  "verdict": "CONFIRMED_TRUNCATION"
+}
