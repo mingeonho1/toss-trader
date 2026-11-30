@@ -82,6 +82,21 @@ def select_basket(history: Mapping[str, Sequence[Candle]], candidates: Sequence[
     return {s: w for s in chosen}
 
 
+STALE_SESSIONS = 3   # mom_top5_ndx 와 동일 기준
+
+
+def _lag_sessions(ref: Sequence[Candle], last: Candle | None) -> int:
+    """기준 히스토리(ref)에서 last 봉 이후 세션 수(봉 없음 = 무한)."""
+    if last is None:
+        return len(ref) + 1
+    n = 0
+    for c in reversed(ref):
+        if c.dt <= last.dt:
+            break
+        n += 1
+    return n
+
+
 def _month(d) -> tuple[int, int]:
     return (d.year, d.month)
 
@@ -92,11 +107,18 @@ def monthly_basket(history: Mapping[str, Sequence[Candle]], candidates: Sequence
     """월초(QQQ 기준 새 달 첫 거래일)에 고른 바스켓을 그 달 내내 고정(c12s/c13a 월간 리밸런스).
 
     결측 가드: 선택이 비면(종목 봉이 늦게 들어옴·워밍업) 직전 바스켓을 유지하고 달 표시를 갱신하지
-    않아 다음 거래일에 다시 고른다(빈 바스켓 → 전량 현금 청산 방지)."""
+    않아 다음 거래일에 다시 고른다(빈 바스켓 → 전량 현금 청산 방지).
+
+    정체 가드: 같은 달이라도 보유 바스켓 종목의 마지막 봉이 QQQ보다 STALE_SESSIONS 넘게 뒤처지면
+    (캐시 멈춤·거래정지) 다시 고른다 — 엔진은 목표 전 종목 당일가가 있어야 체결하므로 그대로 두면
+    한 달 내내 미체결된다(감사 2026-12-01 R6 후속 (a))."""
     qh = history.get(BENCH) or []
     if qh:
         m_now = list(_month(qh[-1].dt))
-        if list(state.get(m_key) or ()) != m_now:
+        held = state.get(w_key) or {}
+        stale = any(_lag_sessions(qh, (history.get(s) or [None])[-1]) > STALE_SESSIONS
+                    for s in held)
+        if list(state.get(m_key) or ()) != m_now or stale:
             sel = select_basket(history, candidates)
             if sel:
                 state[w_key] = sel
