@@ -1,0 +1,189 @@
+{
+  "window": [
+    "2026-09-28",
+    "2026-11-30"
+  ],
+  "n_symbols_copied": 58,
+  "work_dir": "/var/folders/7m/89y045y54v775wk_281rylfw0000gn/T/toss_r6b_cache",
+  "fetch": {
+    "ABNB": {
+      "ok": false,
+      "error": "HistDataError: ABNB: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "ALB": {
+      "ok": false,
+      "error": "HistDataError: ALB: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "ANET": {
+      "ok": false,
+      "error": "HistDataError: ANET: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "APP": {
+      "ok": false,
+      "error": "HistDataError: APP: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "AXON": {
+      "ok": false,
+      "error": "HistDataError: AXON: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "CCL": {
+      "ok": false,
+      "error": "HistDataError: CCL: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "CRM": {
+      "ok": false,
+      "error": "HistDataError: CRM: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "CRWD": {
+      "ok": false,
+      "error": "HistDataError: CRWD: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "DDOG": {
+      "ok": false,
+      "error": "HistDataError: DDOG: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "DELL": {
+      "ok": false,
+      "error": "HistDataError: DELL: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "FSLR": {
+      "ok": false,
+      "error": "HistDataError: FSLR: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "FTNT": {
+      "ok": false,
+      "error": "HistDataError: FTNT: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "HOOD": {
+      "ok": false,
+      "error": "HistDataError: HOOD: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "INTU": {
+      "ok": false,
+      "error": "HistDataError: INTU: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "NET": {
+      "ok": false,
+      "error": "HistDataError: NET: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "NOW": {
+      "ok": false,
+      "error": "HistDataError: NOW: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "PANW": {
+      "ok": false,
+      "error": "HistDataError: PANW: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "PLTR": {
+      "ok": false,
+      "error": "HistDataError: PLTR: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "PYPL": {
+      "ok": false,
+      "error": "HistDataError: PYPL: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "SNOW": {
+      "ok": false,
+      "error": "HistDataError: SNOW: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "UBER": {
+      "ok": false,
+      "error": "HistDataError: UBER: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "WDAY": {
+      "ok": false,
+      "error": "HistDataError: WDAY: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    }
+  },
+  "verdict": "BLOCKED",
+  "blocked": {
+    "ABNB": {
+      "ok": false,
+      "error": "HistDataError: ABNB: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "ALB": {
+      "ok": false,
+      "error": "HistDataError: ALB: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "ANET": {
+      "ok": false,
+      "error": "HistDataError: ANET: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "APP": {
+      "ok": false,
+      "error": "HistDataError: APP: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "AXON": {
+      "ok": false,
+      "error": "HistDataError: AXON: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "CCL": {
+      "ok": false,
+      "error": "HistDataError: CCL: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "CRM": {
+      "ok": false,
+      "error": "HistDataError: CRM: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "CRWD": {
+      "ok": false,
+      "error": "HistDataError: CRWD: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "DDOG": {
+      "ok": false,
+      "error": "HistDataError: DDOG: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "DELL": {
+      "ok": false,
+      "error": "HistDataError: DELL: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "FSLR": {
+      "ok": false,
+      "error": "HistDataError: FSLR: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "FTNT": {
+      "ok": false,
+      "error": "HistDataError: FTNT: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "HOOD": {
+      "ok": false,
+      "error": "HistDataError: HOOD: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "INTU": {
+      "ok": false,
+      "error": "HistDataError: INTU: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "NET": {
+      "ok": false,
+      "error": "HistDataError: NET: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "NOW": {
+      "ok": false,
+      "error": "HistDataError: NOW: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "PANW": {
+      "ok": false,
+      "error": "HistDataError: PANW: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "PLTR": {
+      "ok": false,
+      "error": "HistDataError: PLTR: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "PYPL": {
+      "ok": false,
+      "error": "HistDataError: PYPL: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "SNOW": {
+      "ok": false,
+      "error": "HistDataError: SNOW: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "UBER": {
+      "ok": false,
+      "error": "HistDataError: UBER: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    },
+    "WDAY": {
+      "ok": false,
+      "error": "HistDataError: WDAY: 모든 소스 실패 → yahoo: HTTPError: HTTP Error 429: Too Many Requests | nasdaq: HTTPError: HTTP Error 403: Forbidden | stooq: HistDataError: stooq: unexpected response (not CSV)"
+    }
+  }
+}
