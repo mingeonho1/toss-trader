@@ -1,0 +1,6 @@
+{
+ "idea_id": "c17a_credit_switch",
+ "verdict": "BLOCKED",
+ "reason": "HYG 캐시 없음(Yahoo 429 · Nasdaq 403 · Stooq 비CSV, 2026-12-03)",
+ "ledger_rows_appended": 0
+}

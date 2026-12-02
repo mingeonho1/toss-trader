@@ -1030,7 +1030,8 @@ def build_default_steps(*, offline: bool, creds: bool, et_now: datetime,
     steps = [
         Step("intraday_collect",
              [py, str(SCRIPTS / "collect_intraday.py"),
-              "--source", "nasdaq", "--intervals", "1m,5m", "--movers", "12"],
+              # auto = yahoo→nasdaq. nasdaq 고정은 2026-11 말부터 HTTP 403 으로 매일 실패했다.
+              "--source", "auto", "--intervals", "1m,5m", "--movers", "12"],
              timeout=300.0, skip_reason=collector_skip_reason(offline, et_now)),
         Step("intraday_shadow",
              [py, str(SCRIPTS / "intraday_shadow_run.py")], timeout=180.0),

@@ -1,0 +1,56 @@
+# R6-b: 정체 22종목 백필 후 hibeta 6종 재생 (2026-12-02)
+
+- 스크립트: `experiments/2026-12-02_r6b_backfill_replay.py` (`.venv/bin/python experiments/2026-12-02_r6b_backfill_replay.py`)
+- 결과: `reports/2026-12-02_r6b_backfill_replay_results.json`
+- 요청: `data/loop/requests.jsonl` 40행(type=replay, R6-b), 결정 `docs/loop/decisions/2026-12-01.md` D3
+- 유형: 진단(장부 재생). 전략 실험이 아니므로 원장 append와 홀드아웃은 없다. 파라미터 변경도 없다.
+
+## 사전등록 (실행 전에 고정, decider 2026-12-01 D3 그대로)
+
+- **가설**: 실운영 `92b7164`의 갱신 40개 상한 때문에 hibeta 6종은 09-28..11-30 동안 캐시 46개 중 신선한 24개에서만 골랐다. 이 절단이 바스켓 구성과 z에 준 영향은 작다(09-22 프록시 겹침 9/10).
+- **데이터**
+  - 실운영 캐시(`~/github/toss-trader/data/_hist_cache`)에서 필요한 심볼 파일만 임시 디렉터리로 **복사**한다. 실운영 캐시는 읽기만 한다.
+  - 사본 2벌을 쓴다. (a) `stale`: 복사 그대로(장부와 같은 24/46 실효 유니버스), (b) `backfill`: 정체 22개(ABNB ALB ANET APP AXON CCL CRM CRWD DDOG DELL FSLR FTNT HOOD INTU NET NOW PANW PLTR PYPL SNOW UBER WDAY)를 Yahoo 전체 재페치(`histdata.fetch_symbol(force=True, prefer="yahoo")`, 1.6s 간격)로 교체한다.
+  - 페치가 실패하면 BLOCKED로 보고한다. 데이터를 만들어 넣지 않는다.
+  - 두 사본 모두 2026-11-30 이후 봉은 잘라낸다.
+- **재생**: main 로직(`src/toss_trader/paperlab_strategies/`, `PaperLab.run`)을 그대로 쓴다. 2026-09-28 시작 fresh state, 단위장부 $1,000. 비용은 엔진 기본 `TossFeeSchedule`(매수 ≤$10 무료, 매도 SEC/TAF 최소 $0.01)로 장부와 같다. FX 0.05%는 USD 단위장부에 들어가지 않으므로 장부·재생 모두 미적용이다(동일 조건).
+- **z**: `scripts/loop/daily_decision.compute_metrics`를 쓴다. 기대치는 `docs/loop/backtest_expectations.json`, QQQ 기준선은 장부 `qqq_bh` 곡선이다. 모두 ≤11-30으로 자른다.
+- **바스켓 겹침**: 월초 3회(09-28, 10-01, 11-02)에 전략 상태의 바스켓(hibeta_basket=`last_weights`, 나머지=`hib_basket`)을 본다. backfill 재생 바스켓과 장부 바스켓의 교집합 크기(/10)를 센다.
+  - 장부 바스켓은 장부 상태에 월별 이력이 없어서 `stale` 사본 재생 바스켓으로 대신한다. 이 대리값은 장부 체결(월초 다음 세션 unit 보유 종목)과 일치하는지 검증해서 함께 보고한다.
+- **Δz** = z(backfill 재생) − z(장부). 보조 분해로 z(backfill) − z(stale 재생)(순수 유니버스 효과)와 z(stale 재생) − z(장부)(장부 아티팩트)를 같이 적는다. 판정에는 쓰지 않는다.
+- **판정 규칙(임계값 불변)**: 6종 × 3회 겹침이 모두 ≥8/10 **이고** 6종 |Δz|가 모두 <0.5이면 **"영향 작음" 확정**. 하나라도 어기면 **"R3 결론 재개"**.
+- **평탄성 이웃**: 해당 없음(파라미터 탐색이 없는 재생 진단).
+- **생존편향**: 포워드 장부 재생이라 해당 없음. 후보 목록은 실운영과 같은 `HIBETA_CANDIDATES ∩ 캐시`(46개)다.
+
+<!-- RESULTS_BELOW -->
+
+## 결과 (실행 2026-12-03 06:30 KST) — **BLOCKED**
+
+**판정: BLOCKED(데이터 없음).** "영향 작음 확정"도 "R3 결론 재개"도 내리지 않는다. 사전등록 규칙과 임계값은 바꾸지 않았다.
+
+### 무엇이 막혔나
+
+- 정체 22종목의 전체 재페치가 **22/22 모두 실패**했다. 세 소스가 다 거부했다.
+  - Yahoo: HTTP 429 Too Many Requests. 백오프와 재시도 후에도 같았다(종목당 약 33초).
+  - Nasdaq: HTTP 403 Forbidden.
+  - Stooq: CSV 대신 JavaScript 확인 페이지를 돌려줬다(`unexpected response (not CSV)`).
+- 단발 탐침(ABNB)으로도 같은 결과가 재현됐다. 일시적인 한 번의 실패가 아니다.
+- 사전등록대로 데이터를 만들어 넣지 않았다. 재생(stale/backfill), 겹침, Δz, 프록시 검증은 **실행하지 않았다.** 스크립트는 페치 검사에서 멈춘다(`main()`의 `bad` 분기).
+
+### 확인된 사실 (페치와 무관)
+
+- 실운영 캐시의 정체 22종목은 지금도 `fetched` 2026-09-23 그대로다. 예: ABNB, CRM, PLTR, HOOD, WDAY.
+- 반면 신선 종목(QQQ, NVDA, AMD, MU)은 2026-12-02에 갱신됐다.
+- 즉 R6 결함 상태가 그대로 남아 있다. 12-01의 월중 재선택 가드는 보유 종목만 다루므로 후보 유니버스 정체는 고치지 못한다.
+- 임시 사본은 `$TMPDIR/toss_r6b_cache/{stale,backfill}`에 58개 심볼이다. 실운영 캐시와 장부는 읽기만 했다.
+
+### 산출물
+
+- `reports/2026-12-02_r6b_backfill_replay_results.json`: `verdict="BLOCKED"`, 종목별 오류 원문(`fetch`, `blocked`).
+
+### 다음 시도 (12-16 마감 전)
+
+- 같은 스크립트를 그대로 다시 실행한다. Yahoo 429가 풀린 시간대를 고른다. 사전등록은 바꾸지 않는다.
+- 실패 기록이 남아 있으므로 `--no-fetch`는 쓰지 않는다. 그 옵션은 BLOCKED 기록을 재사용한다.
+- 소스를 Toss 일봉 등으로 바꾸려면 사전등록 변경이다. decider 결정이 필요하다. 또 `fetch_toss_recent`는 최근 창만 주므로 09-23..11-30 전체를 채우는지 먼저 확인해야 한다.
+- 실운영 측 근본 조치도 남아 있다. 별도 단계 F15 유니버스 갱신으로 정체 22종목을 채워야 한다. 이번 결과는 그 단계도 같은 소스 차단에 막혔을 가능성을 시사한다(미확인).
