@@ -799,7 +799,15 @@ def check_f12_llm_judge_safety(ctx: Context) -> list[Finding]:
 DECISION_STATE = "data/loop/decision_state.json"
 DECISION_REPORT = "reports/decision_latest.md"
 _F13_SCOPE = (DECISION_STATE, DECISION_REPORT, "scripts/daily_scoreboard.py",
-              "scripts/loop/daily_decision.py", "scripts/paperlab_run.py")
+              "scripts/loop/daily_decision.py", "scripts/paperlab_run.py",
+              "reports/paperlab_latest.md")
+# F16(결정 2026-12-03 D5): 유니버스 갱신 결과 — 리더보드 상단 `- Universe refresh` 줄에서 읽는다.
+# 공백 채우기 실패·갱신 뒤 정체(stale)·중단(stopped)·낡은 status(STALE STATUS) 중 하나라도 있으면 warn.
+_F13_REFRESH_LINE_RE = re.compile(r"^- Universe refresh .*$", re.M)
+_F13_GAP_RE = re.compile(r"gap_full_failed=(\d+)")
+_F13_FAILED_RE = re.compile(r"\*\*FAILED: ([^*\n]*)\*\*")
+_F13_STALE_RE = re.compile(r"\bstale=(\d+)")
+_F13_STOPPED_RE = re.compile(r"stopped=`([^`]*)`")
 
 
 def _paperlab_book_last(root: Path) -> str | None:
@@ -848,17 +856,39 @@ def check_f13_stale_books(ctx: Context) -> list[Finding]:
     """
     if ctx.scope is not None and not ctx.any_in_scope(_F13_SCOPE):
         return []                                    # 관련 산출물/코드 변경이 없으면 생략.
+    out: list[Finding] = []
+    line_m = _F13_REFRESH_LINE_RE.search(ctx.read("reports/paperlab_latest.md") or "")
+    if line_m:                                       # (3) F16: 유니버스 갱신 결함 → 절단 유니버스(warn).
+        line = line_m.group(0)
+        gap, failed = _F13_GAP_RE.search(line), _F13_FAILED_RE.search(line)
+        stale, stopped = _F13_STALE_RE.search(line), _F13_STOPPED_RE.search(line)
+        issues: list[str] = []
+        if gap and int(gap.group(1)) > 0:
+            issues.append(f"gap_full_failed={gap.group(1)} "
+                          f"({failed.group(1) if failed else '심볼 미기록'})")
+        if stale and int(stale.group(1)) > 0:
+            issues.append(f"stale={stale.group(1)}")
+        if stopped:
+            issues.append(f"stopped={stopped.group(1)}")
+        if "STALE STATUS" in line:
+            issues.append("STALE STATUS(직전 세션 이후 유니버스 갱신 없음)")
+        if issues:
+            out.append(Finding(
+                "warn", "F13", "reports/paperlab_latest.md",
+                f"유니버스 갱신 결함: {'; '.join(issues)} → 캐시 공백 미충전/미검사, 해당 종목 정체"
+                f"(유니버스 결함 구간 미종료).",
+                "전체 재페치·토스 공백 채우기 실패 사유(소스 차단/겹침일 없음/split_suspect)와 중단 "
+                "원인을 확인하고 paperlab_run.py --refresh-universe-only 를 재실행하세요."))
     state_txt = ctx.read(DECISION_STATE)
     if state_txt is None:
-        return []                                    # 결정 산출물 없음 → 검사할 데이터 없음.
+        return out                                   # 결정 산출물 없음 → 스테일 검사할 데이터 없음.
     try:
         state = json.loads(state_txt)
     except ValueError:
-        return []
+        return out
     session_date = str(state.get("session_date") or "")
     if not session_date:
-        return []
-    out: list[Finding] = []
+        return out
     book_last = _paperlab_book_last(ctx.root)
     if book_last and session_date < book_last:
         out.append(Finding(

@@ -55,6 +55,10 @@ MAX_REFRESH = 40                       # 포워드 갱신 심볼 상한(유계 �
 # 유니버스 갱신(별도 단계 `--refresh-universe-only`) 상한(결정 2026-11-28 D6/F15). paperlab 단계
 # 타임아웃(240s)을 넘지 않도록 코어 갱신과 분리한다.
 MAX_UNIVERSE_REFRESH = 300
+# 유니버스 갱신 결과(gap_full_failed 등) — 별도 단계라 다음 paperlab 단계 리포트가 읽는다(F16).
+UNIVERSE_REFRESH_STATUS = PAPERLAB_DIR / "_universe_refresh.json"
+TOSS_GAP_MAX_PAGES = 10                # 토스 공백 채우기 페이지 상한(200봉/페이지 ≈ 8년; 커서 무한루프 방지)
+GAP_SPLIT_TOL = 0.15                   # 이음매 |k−1|·|ka−1| 상한 — 넘으면 분할 의심(fail-closed). 배당만으론 못 넘음
 # 스윙 유니버스(단일종목)에서 뺄 ETF/레버리지 ETP — ETF_LIKE 가 못 덮는 R4 누출분
 # (reports/2026-11-28_hot_rvol_scan.md "ETF 누출").
 SWING_EXCLUDE = frozenset({
@@ -124,10 +128,82 @@ def _cache_last_date(symbol: str) -> date | None:
         return None
 
 
+def _merge_rows(sym: str, rows: Sequence[dict], *,
+                rescale: tuple[float, float | None] | None = None) -> str | None:
+    """캐시에 새 거래일 rows 만 병합(기존 날짜 유지)·원자적 쓰기. 실패하면 오류 문자열.
+    ``rescale=(m, ma)``: 병합 전 기존 행 o/h/l/c 에 m, a 에 ma(None 이면 m)를 곱한다(F16 끝점 이음매)."""
+    import json
+    import os
+    path = _cache_file(sym)
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8")) if path.exists() else \
+            {"symbol": sym, "source": "nasdaq", "rows": []}
+        old = payload.get("rows") or []
+        if rescale is not None:
+            m, ma = rescale
+            for r in old:
+                for f in ("o", "h", "l", "c"):
+                    if r.get(f) is not None:
+                        r[f] = r[f] * m
+                if r.get("a") is not None:
+                    r["a"] = r["a"] * (ma if ma is not None else m)
+        by_d = {str(r["d"]): r for r in old if "d" in r}
+        for r in rows:
+            if str(r.get("d")) not in by_d:                 # 새 거래일만 추가
+                by_d[str(r["d"])] = r
+        payload["rows"] = [by_d[k] for k in sorted(by_d)]
+        payload["fetched"] = _now()
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(payload), encoding="utf-8")
+        os.replace(tmp, path)
+    except Exception as exc:  # noqa: BLE001
+        return f"{sym}: write {type(exc).__name__}: {exc}"
+    return None
+
+
+def _toss_gap_rows(sym: str, *, client: Any, cutoff: Any,
+                   sleep: Callable[[float], None]) -> tuple[list[dict], dict[str, Any]]:
+    """캐시 끝 다음 날~cutoff 공백을 토스 일봉(adjusted)으로 채울 rows + 이음매 정보(F16, D5).
+
+    ``before`` 커서로 캐시 마지막 날짜(겹침일)까지 거슬러 페이지(간격 REFRESH_SPACING).
+    이음매는 **끝점 고정**(감사 2026-12-04 재실험 1): 공백 행은 토스 adjusted 그대로(``a=c``) —
+    최신 끝 조정계수 1 이라 이후 증분과 연속. 대신 호출측이 기존 캐시 전 행을 o/h/l/c ×1/k,
+    a ×1/ka 로 상수배(과거 수익률 불변). k=캐시 c/토스 c, ka=캐시 a/토스 c (겹침일).
+    실패(쓰기 금지)면 ``([], {"reason": …})``: 겹침일 없음 ``no_overlap``, 새 행 없음 ``no_new_rows``,
+    |k−1|·|ka−1| > GAP_SPLIT_TOL 이면 ``split_suspect(k=…)``. 토스 예외는 전파(호출측 격리)."""
+    import json
+    cache_rows = json.loads(_cache_file(sym).read_text(encoding="utf-8")).get("rows") or []
+    last_row = cache_rows[-1]
+    last = str(last_row["d"])[:10]
+    by_d: dict[str, dict] = {}
+    before = None
+    for n in range(TOSS_GAP_MAX_PAGES):
+        if n:
+            sleep(REFRESH_SPACING)
+        page = client.get_candles(sym, interval="1d", count=200, before=before, adjusted=True)
+        rows = histdata.toss_candle_rows(page, cutoff=cutoff)
+        by_d.update((r["d"], r) for r in rows)
+        before = page.get("nextBefore") if isinstance(page, dict) else None
+        if not rows or rows[0]["d"] <= last or not before:
+            break
+    seam = by_d.get(last)
+    if seam is None:
+        return [], {"reason": "no_overlap", "overlap": last}
+    k = float(last_row["c"]) / seam["c"]
+    ka = float(last_row["a"]) / seam["c"] if last_row.get("a") is not None else None
+    info: dict[str, Any] = {"overlap": last, "k": k, "ka": ka}
+    if abs(k - 1) > GAP_SPLIT_TOL or (ka is not None and abs(ka - 1) > GAP_SPLIT_TOL):
+        return [], {**info, "reason": f"split_suspect(k={k:.4f},ka={'-' if ka is None else f'{ka:.4f}'})"}
+    out = [{**by_d[d], "src": "toss_gapfill"} for d in sorted(x for x in by_d if x > last)]
+    if not out:
+        return [], {**info, "reason": "no_new_rows"}
+    return out, {**info, "rows": len(out)}
+
+
 def _polite_refresh(pairs: Sequence[tuple[str, str]], *,
                     client: Any = None, cutoff: Any = None,
                     sleep: Callable[[float], None] = time.sleep,
-                    gap_fill: bool = False, stats: dict[str, int] | None = None) -> str | None:
+                    gap_fill: bool = False, stats: dict[str, Any] | None = None) -> str | None:
     """(symbol, assetclass) 목록의 최근 종가만 정중히 갱신(새 거래일만 병합).
 
     라이브(client!=None)면 **토스 일봉 1차 + Nasdaq 폴백**, 아니면 Nasdaq 전용. 회귀: Nasdaq
@@ -136,11 +212,14 @@ def _polite_refresh(pairs: Sequence[tuple[str, str]], *,
     당일 미완료 캔들은 제외). ≥1.5s 간격, Nasdaq 폴백까지 실패하면 즉시 중단(정중).
     토스 429/403(재시도 소진 포함)이 한 번이라도 나면 남은 심볼은 Nasdaq 전용(토스 추가 호출 없음).
     ``gap_fill``: 캐시 마지막 봉이 최근 창(REFRESH_DAYS)보다 오래됐으면 증분 대신 전체 재페치
-    (영구 중간 구멍 방지; 실패하면 증분 없이 건너뛰어 다음 실행에서 재시도). ``stats``: done/empty/full/full_failed 집계.
+    (영구 중간 구멍 방지). 전체 재페치가 실패하면 라이브(client)일 때 토스 일봉으로 공백을 채운다
+    (F16, ``_toss_gap_rows``; 이음매 겹침일 필수). 그것도 실패하면 증분 없이 건너뛰어 다음 실행에서
+    재시도. ``stats``: done/empty/full/full_toss/full_failed 집계 + full_failed_syms(실패 심볼 목록)·
+    full_failed_reasons({심볼: 사유})·full_toss_detail([{sym, overlap, k, ka, rows}]).
     """
-    import json
     st = stats if stats is not None else {}
-    st.update(done=0, empty=0, full=0, full_failed=0)
+    st.update(done=0, empty=0, full=0, full_toss=0, full_failed=0, full_failed_syms=[],
+              full_failed_reasons={}, full_toss_detail=[])
     ref = cutoff if isinstance(cutoff, date) else date.today()
     for i, (sym, assetclass) in enumerate(pairs):
         if i > 0:
@@ -152,7 +231,33 @@ def _polite_refresh(pairs: Sequence[tuple[str, str]], *,
                 if _fetch_full(sym, force=True) is not None:
                     st["full"] += 1
                     continue
+                gap_rows: list[dict] = []
+                info: dict[str, Any] = {"reason": "no_client"}
+                if client is not None:
+                    try:
+                        gap_rows, info = _toss_gap_rows(sym, client=client, cutoff=cutoff, sleep=sleep)
+                    except Exception as exc:  # noqa: BLE001  토스 실패 → full_failed(쓰기 없음)
+                        code = getattr(exc, "http_status", None)
+                        info = {"reason": f"toss_error({code or type(exc).__name__})"}
+                        if code in (429, 403):
+                            _log(f"toss {code} at {sym} (gap fill) → nasdaq-only for remaining "
+                                 f"{len(pairs) - i} symbols")
+                            client = None
+                if gap_rows:
+                    ka = info["ka"]
+                    err = _merge_rows(sym, gap_rows,
+                                      rescale=(1 / info["k"], (1 / ka) if ka is not None else None))
+                    if err:
+                        return err
+                    st["full_toss"] += 1
+                    st["full_toss_detail"].append({"sym": sym, **info})
+                    _log(f"gap fill toss {sym}: overlap={info['overlap']} k={info['k']} "
+                         f"ka={info['ka']} rows={info['rows']}")
+                    continue
                 st["full_failed"] += 1
+                st["full_failed_syms"].append(sym)
+                st["full_failed_reasons"][sym] = info["reason"]
+                _log(f"gap fill failed {sym}: {info['reason']}")
                 continue        # 증분 금지: 최근 창만 붙이면 영구 중간 구멍 → 다음 실행에서 전체 재시도
         rows: list[dict] = []
         if client is not None:
@@ -172,22 +277,9 @@ def _polite_refresh(pairs: Sequence[tuple[str, str]], *,
         if not rows:
             st["empty"] += 1
             continue
-        path = _cache_file(sym)
-        try:
-            payload = json.loads(path.read_text(encoding="utf-8")) if path.exists() else \
-                {"symbol": sym, "source": "nasdaq", "rows": []}
-            by_d = {str(r["d"]): r for r in (payload.get("rows") or []) if "d" in r}
-            for r in rows:
-                if str(r.get("d")) not in by_d:                 # 새 거래일만 추가
-                    by_d[str(r["d"])] = r
-            payload["rows"] = [by_d[k] for k in sorted(by_d)]
-            payload["fetched"] = _now()
-            tmp = path.with_suffix(".tmp")
-            tmp.write_text(json.dumps(payload), encoding="utf-8")
-            import os
-            os.replace(tmp, path)
-        except Exception as exc:  # noqa: BLE001
-            return f"{sym}: write {type(exc).__name__}: {exc}"
+        err = _merge_rows(sym, rows)
+        if err:
+            return err
     return None
 
 
@@ -293,14 +385,65 @@ def run_universe_refresh(args: argparse.Namespace) -> int:
     mom_uni = [s for s in NDX_100 if _cache_file(s).exists()]
     pairs = _universe_refresh_pairs(hibeta_uni, mom_uni, _cached_universe())
     client, cutoff = _live_client_cutoff()
-    st: dict[str, int] = {}
+    st: dict[str, Any] = {}
     stopped = _polite_refresh(pairs, client=client, cutoff=cutoff, gap_fill=True, stats=st)
     remaining = len(pairs) - st.get("done", 0) + (1 if stopped else 0)   # 중단 심볼 포함 미처리 꼬리
+    failed_syms = st.get("full_failed_syms", [])
+    # 은폐 방지(감사 재실험 4): 중단·미처리 꼬리와 무관하게 갱신 뒤 캐시에서 직접 정체 심볼을 센다.
+    ref = cutoff if isinstance(cutoff, date) else date.today()
+    stale_syms = [s for s, _ in pairs
+                  if (last := _cache_last_date(s)) is not None and (ref - last).days > REFRESH_DAYS]
     _log(f"universe refresh: symbols={len(pairs)} "
          f"source={'toss+nasdaq' if client is not None else 'nasdaq'} empty={st.get('empty', 0)} "
-         f"gap_full={st.get('full', 0)} gap_full_failed={st.get('full_failed', 0)} "
-         f"stopped={stopped} remaining={remaining}")
+         f"gap_full={st.get('full', 0)} gap_full_toss={st.get('full_toss', 0)} "
+         f"gap_full_failed={st.get('full_failed', 0)} failed_syms={','.join(failed_syms) or '-'} "
+         f"stale={len(stale_syms)} stopped={stopped} remaining={remaining}")
+    import json
+    UNIVERSE_REFRESH_STATUS.parent.mkdir(parents=True, exist_ok=True)
+    UNIVERSE_REFRESH_STATUS.write_text(json.dumps({
+        "generated": _now(), "gap_full": st.get("full", 0), "gap_full_toss": st.get("full_toss", 0),
+        "gap_full_toss_detail": st.get("full_toss_detail", []),
+        "gap_full_failed": st.get("full_failed", 0), "gap_full_failed_syms": failed_syms,
+        "gap_full_failed_reasons": st.get("full_failed_reasons", {}),
+        "stopped": stopped, "remaining": remaining,
+        "stale_count": len(stale_syms), "stale_syms": stale_syms,
+    }), encoding="utf-8")
     return 0
+
+
+def _universe_refresh_notice(now: datetime | None = None) -> list[str]:
+    """직전 유니버스 갱신 결과 → 리더보드 상단 줄(F16; harness F13 이 읽는다).
+
+    ``stale=`` 은 갱신 뒤 캐시 기준 정체 심볼 수, ``stopped=`` 는 중단 사유(없으면 ``no``). status 가
+    지금의 최신 완료 US 세션 마감 전에 생성됐으면 ``— **STALE STATUS**``."""
+    import json
+    try:
+        s = json.loads(UNIVERSE_REFRESH_STATUS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    ks = [d["k"] for d in s.get("gap_full_toss_detail") or []]
+    stopped = str(s.get("stopped") or "").replace("`", "'")
+    line = (f"- Universe refresh (`{s.get('generated')}`): gap_full={s.get('gap_full', 0)} "
+            f"gap_full_toss={s.get('gap_full_toss', 0)}"
+            + (f" k=[{min(ks):.4f},{max(ks):.4f}]" if ks else "")
+            + f" gap_full_failed={s.get('gap_full_failed', 0)} stale={s.get('stale_count', 0)} "
+            + (f"stopped=`{stopped}` remaining={s.get('remaining', 0)}" if stopped else "stopped=no"))
+    if s.get("gap_full_failed"):
+        line += f" — **FAILED: {', '.join(s.get('gap_full_failed_syms') or [])}**"
+    if _status_is_stale(str(s.get("generated") or ""), now):
+        line += " — **STALE STATUS**"
+    return [line]
+
+
+def _status_is_stale(generated: str, now: datetime | None) -> bool:
+    """status 생성 시점의 최신 완료 US 세션 < 지금의 최신 완료 세션 → 낡은 status(파싱 실패도 낡음)."""
+    try:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import daily_scoreboard as _sb       # noqa: PLC0415  (scripts/daily_scoreboard.py)
+        gen = datetime.fromisoformat(generated)
+        return _sb.latest_completed_us_session(gen) < _sb.latest_completed_us_session(now)
+    except Exception:  # noqa: BLE001
+        return True
 
 
 # ─────────────────────────────────────────── 실행: 포워드 페이퍼
@@ -340,7 +483,7 @@ def run_forward(args: argparse.Namespace) -> int:
 
     report = render_leaderboard(summaries, bench=_bench_closes(panel),
                                 generated=f"{_now()} · code {_code_version()}",
-                                start_default=START_DATE)
+                                start_default=START_DATE, notices=_universe_refresh_notice())
     REPORTS.mkdir(parents=True, exist_ok=True)
     LEADERBOARD.write_text(report, encoding="utf-8")
     live = sum(1 for s in summaries if s["days_live"] > 0)

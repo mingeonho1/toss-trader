@@ -2,5 +2,13 @@
  "idea_id": "c17a_credit_switch",
  "verdict": "BLOCKED",
  "reason": "HYG 캐시 없음(Yahoo 429 · Nasdaq 403 · Stooq 비CSV, 2026-12-03)",
- "ledger_rows_appended": 0
+ "ledger_rows_appended": 0,
+ "probe_2026-12-04": {
+  "probed_at_utc": "2026-12-03T21:29:54Z",
+  "yahoo_v8_chart_HYG": 429,
+  "nasdaq_historical_HYG": 403,
+  "stooq_csv_HYG": "HTTP 200 but HTML JS-challenge (non-CSV)",
+  "toss_candles": "not probed: loop worktree has no .env credentials/token cache; issuing a new token from here would invalidate the live checkout token (client.py: new issuance revokes previous). Using live .env/token cache needs a main-agent/user decision.",
+  "resume_conditions_met": false
+ }
 }

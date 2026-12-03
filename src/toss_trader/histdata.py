@@ -907,6 +907,12 @@ def fetch_toss_recent(symbol: str, *, days: int = 14, client: Any = None,
         client = TossClient()
     count = max(5, min(200, int(days) + 3))     # 주말/공휴일 여유 포함해 창보다 약간 넉넉히.
     page = client.get_candles(symbol, interval="1d", count=count, adjusted=True)
+    return toss_candle_rows(page, cutoff=cutoff)
+
+
+def toss_candle_rows(page: Any, *, cutoff: date | None = None) -> list[dict]:
+    """토스 get_candles 응답({candles, nextBefore} 또는 리스트) → _hist_cache row 목록(날짜 오름차순).
+    ``cutoff`` 초과(미완료) 행·종가 없는 행 제외. 규약은 fetch_toss_recent 참조."""
     raw = page.get("candles", []) if isinstance(page, dict) else (page or [])
     out: list[dict] = []
     for r in raw:
