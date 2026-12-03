@@ -97,3 +97,13 @@
 {"type": "audit", "strategy": null, "reason": "기존 고우선순위 감사에 n=47 관측을 병합한다. 원천 가격·장부 최종일과 n 산식, 기존 지연 경보 해소 여부, mom_top5_ndx의 정상 대기를 검증한다. 거래별 총손익과 비용을 분리해 ≤$10 매수 무료, 매도 SEC/TAF 최소 $0.01, 주간 환전 0.05%의 적용 및 중복 차감을 확인한다. 전일 전체 지표와 감사 결과를 제공하고 중복 요청은 통합한다.", "priority": "high", "source": "llm", "session_date": "2026-12-02"}
 {"type": "investigate_divergence", "strategy": "ftlt_hibeta", "reason": "기존 고베타 조사를 오늘 z=-2.7323 기준으로 병합 갱신한다. buffer_hibeta·ftlt_hibeta_psq의 하방 괴리 축소와 hibeta_basket의 확대를 공통 노출, 전략별 보유, 방어 신호 발생·집행 및 비용 전후 손익으로 분해한다. 불리한 노출·레짐을 우선 가설로 검증하되 노이즈와 계산 오류를 배제하지 않고 상관된 전략을 독립 증거로 중복 계산하지 않는다.", "priority": "high", "source": "llm", "session_date": "2026-12-02"}
 {"type": "investigate_divergence", "strategy": "overnight_qqq", "reason": "기존 조사를 n=47, 누적수익률 -5.12%, z=1.6407로 병합 갱신한다. 전일 대비 절대손실 확대와 상방 괴리 축소를 구분한다. 백테스트와 기간·수익률 정의·체결 시각·가격·비용·노출 구간을 맞춰 비교하고 노이즈·비용·시장 노출 기여를 분리한다. 양의 z만으로 구조적 개선을 판정하지 않는다.", "priority": "medium", "source": "llm", "session_date": "2026-12-02"}
+{"type": "investigate_divergence", "strategy": "buffer_hibeta", "z": -2.3396, "session_date": "2026-12-03"}
+{"type": "investigate_divergence", "strategy": "ftlt_hibeta", "z": -2.6374, "session_date": "2026-12-03"}
+{"type": "investigate_divergence", "strategy": "ftlt_hibeta_psq", "z": -2.4033, "session_date": "2026-12-03"}
+{"type": "investigate_divergence", "strategy": "hibeta_basket", "z": -2.3815, "session_date": "2026-12-03"}
+{"type": "investigate_divergence", "strategy": "lrr_tqqq", "z": -2.1176, "session_date": "2026-12-03"}
+{"type": "investigate_divergence", "strategy": "lrs200_tqqq", "z": -2.8838, "session_date": "2026-12-03"}
+{"type": "investigate_divergence", "strategy": "sma200_buffer_tqqq", "z": -2.1026, "session_date": "2026-12-03"}
+{"type": "audit", "strategy": null, "reason": "기존 고우선순위 감사를 n=48 기준으로 병합 갱신한다. 원천 가격·장부 최종일, n 산식, 기존 지연 경보 해소 여부 및 mom_top5_ndx의 정상 대기를 확인한다. 거래별 총손익과 비용을 분리하여 ≤$10 매수 무료, 매도 SEC/TAF 최소 $0.01, 주간 환전 0.05% 적용과 중복 차감을 검증한다. 전일 전체 지표와 감사 결과를 제공하고 중복 요청을 통합한다.", "priority": "high", "source": "llm", "session_date": "2026-12-03"}
+{"type": "investigate_divergence", "strategy": "ftlt_hibeta", "reason": "기존 고베타 조사를 z=-2.6374 기준으로 병합한다. ftlt_hibeta·ftlt_hibeta_psq·hibeta_basket의 하방 괴리 축소와 buffer_hibeta의 악화를 공통 노출, 전략별 보유, 방어 신호 발생·집행 및 비용 전후 손익으로 분해한다. 불리한 노출·레짐을 우선 가설로 검증하되 노이즈와 계산 오류를 배제하지 않고 상관된 전략을 독립 증거로 중복 계산하지 않는다.", "priority": "high", "source": "llm", "session_date": "2026-12-03"}
+{"type": "investigate_divergence", "strategy": "overnight_qqq", "reason": "기존 조사를 n=48, 누적수익률 -5.68%, z=1.4621로 병합 갱신한다. 전일 대비 절대손실 확대와 상방 괴리 축소를 구분한다. 백테스트와 기간·수익률 정의·체결 시각·가격·비용·노출 구간을 맞춰 노이즈·비용·시장 노출 기여를 분리한다. 양의 z만으로 음의 백테스트 기대가 구조적으로 개선됐다고 판단하지 않는다.", "priority": "medium", "source": "llm", "session_date": "2026-12-03"}
