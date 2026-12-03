@@ -684,13 +684,15 @@ def _num(x: float | None, nd: int = 2) -> str:
 
 def render_leaderboard(summaries: Sequence[dict[str, Any]], *,
                        bench: Mapping[str, Mapping[date, float]], generated: str,
-                       start_default: date) -> str:
-    """포워드 페이퍼 리더보드. total return(단위장부) 내림차순. 최근 10일 일간수익표 포함."""
+                       start_default: date, notices: Sequence[str] = ()) -> str:
+    """포워드 페이퍼 리더보드. total return(단위장부) 내림차순. 최근 10일 일간수익표 포함.
+    ``notices``: Generated 줄 바로 아래 넣을 운영 경보 줄(예: 유니버스 갱신 gap_full_failed)."""
     rows = sorted(summaries, key=_sort_key, reverse=True)
     L: list[str] = [
         "# Aggressive Forward Paper Lab — Leaderboard",
         "",
         f"- Generated: `{generated}`",
+        *notices,
         "- **PAPER (forward, live prices going forward). Real orders: none, ever.** "
         "Signal at close t → fill at t+1 (close, or open where noted). Cash earns 0%.",
         "- Two books per strategy: **unit $1,000** (clean performance) and **real $36** "

@@ -411,6 +411,38 @@ def test_f13_blocks_session_behind_books(tmp_path):
     assert any("페이퍼 랩 최신 처리일" in x.message for x in f)
 
 
+def test_f13_warns_on_gap_full_failed_in_report(tmp_path):
+    # F16(결정 2026-12-03 D5): 리더보드 상단의 유니버스 갱신 실패를 개수+심볼로 경보(결정 산출물 없어도).
+    write(tmp_path, "reports/paperlab_latest.md",
+          "# x\n\n- Generated: `g`\n- Universe refresh (`t`): gap_full=0 gap_full_toss=1 "
+          "gap_full_failed=2 stale=2 stopped=no — **FAILED: INTC, FTNT**\n")
+    f = checks.check_f13_stale_books(ctx(tmp_path))
+    assert "F13" in codes(f, "warn") and "F13" not in codes(f, "block")
+    assert any("gap_full_failed=2" in x.message and "INTC, FTNT" in x.message for x in f)
+
+
+def test_f13_silent_when_gap_full_failed_zero(tmp_path):
+    write(tmp_path, "reports/paperlab_latest.md",
+          "- Universe refresh (`t`): gap_full=0 gap_full_toss=3 k=[0.9990,1.0100] "
+          "gap_full_failed=0 stale=0 stopped=no\n")
+    assert checks.check_f13_stale_books(ctx(tmp_path)) == []
+
+
+@pytest.mark.parametrize("tail,needle", [
+    ("gap_full_failed=0 stale=2 stopped=no", "stale=2"),
+    ("gap_full_failed=0 stale=0 stopped=`F: RuntimeError: HTTP 429` remaining=5",
+     "stopped=F: RuntimeError: HTTP 429"),
+    ("gap_full_failed=0 stale=0 stopped=no — **STALE STATUS**", "STALE STATUS"),
+])
+def test_f13_warns_on_stale_stopped_or_stale_status(tmp_path, tail, needle):
+    # 감사 2026-12-04 재실험 4·5: 중단·갱신 뒤 정체·낡은 status 도 warn(은폐 방지).
+    write(tmp_path, "reports/paperlab_latest.md",
+          f"- Universe refresh (`t`): gap_full=0 gap_full_toss=0 {tail}\n")
+    f = checks.check_f13_stale_books(ctx(tmp_path))
+    assert codes(f, "warn") == ["F13"] and not codes(f, "block")
+    assert needle in f[0].message
+
+
 def test_f13_passes_when_fresh(tmp_path):
     # 결정 세션 = 장부 = 최신 완료 세션(09-29) → block 없음.
     _decision_state(tmp_path, "2026-09-29", "2026-09-30T00:44:22+00:00")
