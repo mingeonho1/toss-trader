@@ -1,6 +1,6 @@
 # Forward Paper Strategy Comparison
 
-- Generated: `2026-12-04T21:26:13.865488+00:00`
+- Generated: `2026-12-05T11:28:13.492151+00:00`
 - Session date: `2026-12-05`
 - Real orders: none. These are virtual fills using current prices plus the cost model.
 - Cost model: roundtrip `70bps`
@@ -11,21 +11,21 @@
 | Symbol | Price | Freshness |
 |---|---:|---|
 | BIL | $91.44 | fresh |
-| EFA | $101.56 | fresh |
-| GLD | $346.83 | fresh |
-| IEF | $90.87 | fresh |
-| IWM | $275.74 | fresh |
-| QQQ | $654.20 | fresh |
+| EFA | $101.46 | fresh |
+| GLD | $347.40 | fresh |
+| IEF | $90.98 | fresh |
+| IWM | $274.81 | fresh |
+| QQQ | $647.61 | fresh |
 | SCHD | $35.73 | fresh |
-| SPY | $727.77 | fresh |
+| SPY | $723.30 | fresh |
 
 ## Portfolios
 
 | Strategy | Mode | Target | Equity | Money Return | TWR | Cash | Trades | Cost | MDD | Sharpe | Positions | Note |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|
-| Lump-sum ETF baseline QQQ60/SCHD25/GLD15 | buy_once | GLD:15%, QQQ:60%, SCHD:25% | $91.67 | -8.33% | -6.27% | $0.00 | 3 | $0.2991 | -12.62% | -1.23 | GLD $12.96 (-13.35%), QQQ $52.33 (-12.52%), SCHD $26.38 (+5.85%) |  |
-| Dual momentum top1 -> IEF | rebalance | IWM:100% | $90.37 | -9.63% | -8.11% | $0.00 | 3 | $0.8513 | -16.12% | -1.48 | IWM $90.37 (-1.51%) |  |
-| QQQ 200d regime filter -> IEF | rebalance | IEF:100% | $86.48 | -13.52% | -12.06% | $0.00 | 3 | $0.8237 | -18.57% | -1.71 | IEF $86.48 (-0.78%) |  |
+| Lump-sum ETF baseline QQQ60/SCHD25/GLD15 | buy_once | GLD:15%, QQQ:60%, SCHD:25% | $91.17 | -8.83% | -6.79% | $0.00 | 3 | $0.2991 | -12.62% | -1.33 | GLD $12.98 (-13.21%), QQQ $51.80 (-13.40%), SCHD $26.38 (+5.85%) |  |
+| Dual momentum top1 -> IEF | rebalance | IWM:100% | $90.06 | -9.94% | -8.42% | $0.00 | 3 | $0.8513 | -16.12% | -1.54 | IWM $90.06 (-1.84%) |  |
+| QQQ 200d regime filter -> IEF | rebalance | IEF:100% | $86.59 | -13.41% | -11.96% | $0.00 | 3 | $0.8237 | -18.57% | -1.69 | IEF $86.59 (-0.66%) |  |
 | SMA 20/60 trend top3 | rebalance | cash | $90.19 | -9.81% | -7.40% | $90.19 | 16 | $2.4400 | -9.21% | -3.52 | cash |  |
 
 ## Latest Virtual Trades
