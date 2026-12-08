@@ -166,3 +166,11 @@ n<2 또는 벤치 정렬 스텝<2 면 vol·z·excess 는 `None`(WARMUP 단계라
 5. **긴급 킥**: 병합 후 오늘 자 priority `high` 요청(규칙 또는 LLM)이 새로 있으면 `com.tosstrader.agentloop`
    launchd 잡이 **로드돼 있을 때만** `launchctl kickstart` 로 에이전트 팀 루프를 1회 깨운다(ET 날짜당 1회,
    `data/loop/kick_state.json` 영속). 규칙(결정론) 요청은 `audit`/`investigate_divergence` 를 고우선으로 본다.
+
+### 부록 C — 2026-12-08, NDX-100 단일종목 팩터 4종 기대치 등록
+
+- `hi52_mom_ndx`·`resid_mom_ndx`·`lowvol_ndx`·`dualmom_trend_ndx` 를 페이퍼 랩에 편입(WARMUP 부터)하고
+  `backtest_expectations.json` 에 기존과 같은 방법(백필 2021-01-01~, unit 장부 vs qqq_bh)으로 기대치를 추가했다.
+  파라미터는 원논문 기준 사전 고정(튜닝 없음). 항목별 `split`(설계 2021 / 홀드아웃 2022+)은 참고용이며
+  daily_decision 은 읽지 않는다. 유니버스가 현재 NDX-100 이라 기대치는 생존편향 상한이다.
+- 기존 항목은 변경하지 않았다.

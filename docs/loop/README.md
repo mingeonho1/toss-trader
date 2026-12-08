@@ -7,7 +7,7 @@ toss-trader는 두 개의 루프로 돈다. **매일 도는 결정론적 판단 
  [매일 06:25 KST · launchd · 주문 없음]                 [에이전트 팀 · /loop-cycle]
  daily_scoreboard.py                                    paper-analyst ─ 관측·분류
    ├ refresh_closes (키 없는 종가)                         │
-   ├ paperlab (27개 전략 포워드 페이퍼)                    ├ scout ─ 새 기법·뉴스·규제 → 후보 카드
+   ├ paperlab (31개 전략 포워드 페이퍼)                    ├ scout ─ 새 기법·뉴스·규제 → 후보 카드
    ├ daily_decision ─ 사전등록 상태기계 ──┐                 ├ experimenter ─ 사전등록 실험
    │   (WARMUP→EVALUATING→CANDIDATE      │                 ├ auditor ─ 반박 시도 → 재실험 요청
    │    →LIVE_READY / DEMOTED→RETIRED)   │ requests.jsonl  ├ risk-officer ─ 주문경로·규제·비밀

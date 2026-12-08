@@ -9,7 +9,8 @@
       "tracking_vol_annual": "pstdev(daily log excess vs QQQ) * sqrt(252), floored at 0.05",
       "backtest_mdd": "max drawdown of unit equity curve (negative)"
     },
-    "note": "FROZEN pre-registration input for scripts/loop/daily_decision.py. Changes require a dated addendum in docs/loop/decision_rules.md. hibeta/*_psq numbers are UPPER BOUND (PIT S&P500 coverage ~27-31%)."
+    "note": "FROZEN pre-registration input for scripts/loop/daily_decision.py. Changes require a dated addendum in docs/loop/decision_rules.md. hibeta/*_psq numbers are UPPER BOUND (PIT S&P500 coverage ~27-31%).",
+    "addendum_2026-12-08": "hi52_mom_ndx/resid_mom_ndx/lowvol_ndx/dualmom_trend_ndx added: same backfill method (--backfill-from 2021-01-01 --offline, window 2021-01-04..2026-12 cache end, 1489 sessions). Params fixed a priori from the cited papers (no tuning). split = informational design(2021, DESIGN_END 2021-12-31 per appendix v3)/holdout(2022+) breakdown, not used by daily_decision. Universe = current NDX-100 (no PIT NDX membership in repo) -> UPPER BOUND (survivorship)."
   },
   "strategies": {
     "btc_proxy_mstr_coin": {
@@ -25,6 +26,25 @@
       "backtest_mdd": -0.368026,
       "backtest_cagr": 0.34646,
       "backtest_sessions": 1439
+    },
+    "dualmom_trend_ndx": {
+      "exp_annual_log_excess_vs_qqq": 0.108008,
+      "tracking_vol_annual": 0.308279,
+      "backtest_mdd": -0.390491,
+      "backtest_cagr": 0.266591,
+      "backtest_sessions": 1489,
+      "split": {
+        "design_2021": {
+          "excess": -0.022559,
+          "cagr": 0.253274
+        },
+        "holdout_2022_plus": {
+          "excess": 0.134352,
+          "cagr": 0.26675,
+          "mdd": -0.390491
+        }
+      },
+      "registered": "2026-12-08"
     },
     "ep_gap_swing": {
       "exp_annual_log_excess_vs_qqq": -0.079833,
@@ -68,6 +88,25 @@
       "backtest_cagr": 1.233841,
       "backtest_sessions": 1439
     },
+    "hi52_mom_ndx": {
+      "exp_annual_log_excess_vs_qqq": 0.014697,
+      "tracking_vol_annual": 0.174723,
+      "backtest_mdd": -0.176835,
+      "backtest_cagr": 0.153751,
+      "backtest_sessions": 1489,
+      "split": {
+        "design_2021": {
+          "excess": 0.006051,
+          "cagr": 0.289649
+        },
+        "holdout_2022_plus": {
+          "excess": 0.018172,
+          "cagr": 0.127807,
+          "mdd": -0.176835
+        }
+      },
+      "registered": "2026-12-08"
+    },
     "hibeta_basket": {
       "exp_annual_log_excess_vs_qqq": 0.190207,
       "tracking_vol_annual": 0.310983,
@@ -95,6 +134,25 @@
       "backtest_mdd": -0.518782,
       "backtest_cagr": 0.221286,
       "backtest_sessions": 1439
+    },
+    "lowvol_ndx": {
+      "exp_annual_log_excess_vs_qqq": -0.057587,
+      "tracking_vol_annual": 0.214923,
+      "backtest_mdd": -0.138636,
+      "backtest_cagr": 0.073296,
+      "backtest_sessions": 1489,
+      "split": {
+        "design_2021": {
+          "excess": 0.007006,
+          "cagr": 0.290881
+        },
+        "holdout_2022_plus": {
+          "excess": -0.06696,
+          "cagr": 0.035767,
+          "mdd": -0.138636
+        }
+      },
+      "registered": "2026-12-08"
     },
     "lrr_tqqq": {
       "exp_annual_log_excess_vs_qqq": 0.140827,
@@ -158,6 +216,25 @@
       "backtest_mdd": -0.351185,
       "backtest_cagr": 0.171366,
       "backtest_sessions": 1439
+    },
+    "resid_mom_ndx": {
+      "exp_annual_log_excess_vs_qqq": 0.10311,
+      "tracking_vol_annual": 0.155942,
+      "backtest_mdd": -0.297933,
+      "backtest_cagr": 0.260402,
+      "backtest_sessions": 1489,
+      "split": {
+        "design_2021": {
+          "excess": -0.128228,
+          "cagr": 0.127599
+        },
+        "holdout_2022_plus": {
+          "excess": 0.155592,
+          "cagr": 0.293944,
+          "mdd": -0.277066
+        }
+      },
+      "registered": "2026-12-08"
     },
     "rsi2_tqqq": {
       "exp_annual_log_excess_vs_qqq": -0.002912,
