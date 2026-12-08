@@ -37,6 +37,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -292,6 +293,19 @@ def build_prompt(bundle: Mapping[str, Any], *, prior_errors: Sequence[str] | Non
 
 
 # ── codex 러너(읽기 전용 샌드박스; 주문/실행 경로 없음) ────────────────────────
+def resolve_codex_bin(*, which: Callable[[str], str | None] = shutil.which,
+                      mac_bin: str = CODEX_BIN) -> str | None:
+    """codex 실행 파일의 절대 경로. 없으면 None.
+
+    맥: Homebrew 고정 경로 우선. Windows: ``subprocess`` 는 shell=False 에서 확장자 없는 ``codex`` 에
+    ``.exe`` 만 붙여 찾으므로 npm shim(``codex.cmd``)을 못 찾는다(WinError 2) → ``shutil.which`` 가
+    PATHEXT 로 해석한 절대 경로를 넘긴다.
+    """
+    if os.name != "nt" and Path(mac_bin).exists():
+        return mac_bin
+    return which("codex")
+
+
 def default_codex_runner(prompt: str, schema: Mapping[str, Any], *, model: str = MODEL,
                          timeout: float = CODEX_TIMEOUT) -> dict[str, Any]:
     """GPT-6 을 로컬 codex CLI 로 1회 호출. 항상 ``--sandbox read-only``.
@@ -299,7 +313,11 @@ def default_codex_runner(prompt: str, schema: Mapping[str, Any], *, model: str =
     승인 우회 플래그는 절대 넘기지 않는다. 반환:
     ``{"status":"ok"|"error","raw":str|None,"error":str|None,"returncode":int|None}``.
     """
-    codex = CODEX_BIN if Path(CODEX_BIN).exists() else "codex"
+    codex = resolve_codex_bin()
+    if codex is None:
+        # Windows 이관(2026-12-08) 후 첫 실행에서 WinError 2 로 떨어졌다 — 원인을 명시적으로 남긴다.
+        return {"status": "error", "raw": None,
+                "error": "codex CLI 미설치/PATH 없음(설치·로그인 필요)", "returncode": None}
     with tempfile.TemporaryDirectory() as td:
         schema_path = Path(td) / "schema.json"
         out_path = Path(td) / "out.json"
@@ -310,7 +328,8 @@ def default_codex_runner(prompt: str, schema: Mapping[str, Any], *, model: str =
         # codex 는 `#!/usr/bin/env node` 스크립트다. launchd 의 최소 PATH(/usr/bin:/bin)에선 node 를
         # 못 찾아 매일 판사가 'unavailable' 로 떨어졌다(2026-09-29 관측) → Homebrew 경로를 앞에 붙인다.
         env = dict(os.environ)
-        env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + env.get("PATH", "/usr/bin:/bin")
+        if os.name != "nt":
+            env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + env.get("PATH", "/usr/bin:/bin")
         try:
             proc = subprocess.run(argv, cwd=str(ROOT), capture_output=True, text=True,
                                   timeout=timeout, env=env)
