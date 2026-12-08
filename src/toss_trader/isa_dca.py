@@ -43,6 +43,28 @@ GRID: tuple[Rule, ...] = (
     Rule("HYBRID_70", 0.70, (0.05, 0.10), (0.30, 0.40), 6),
     Rule("HYBRID_85", 0.85, (0.05, 0.10), (0.30, 0.40), 6),
     Rule("VOLSCALED_85", 0.85, (1.5, 3.0), (0.30, 0.40), 6, True),
+    # round 2, added 2026-12-08 at user request: shorter max-wait (pre-registered before seeing results)
+    Rule("DIP_ONLY_5_10_MW1", 0.0, (0.05, 0.10), (0.30, 0.40), 1),
+    Rule("DIP_ONLY_5_10_MW2", 0.0, (0.05, 0.10), (0.30, 0.40), 2),
+    Rule("DIP_ONLY_5_10_MW3", 0.0, (0.05, 0.10), (0.30, 0.40), 3),
+    Rule("HYBRID_70_MW1", 0.70, (0.05, 0.10), (0.30, 0.40), 1),
+    Rule("HYBRID_70_MW2", 0.70, (0.05, 0.10), (0.30, 0.40), 2),
+    Rule("HYBRID_70_MW3", 0.70, (0.05, 0.10), (0.30, 0.40), 3),
+    Rule("HYBRID_85_MW1", 0.85, (0.05, 0.10), (0.30, 0.40), 1),
+    Rule("HYBRID_85_MW2", 0.85, (0.05, 0.10), (0.30, 0.40), 2),
+    Rule("HYBRID_85_MW3", 0.85, (0.05, 0.10), (0.30, 0.40), 3),
+)
+ROUND2_NAMES = tuple(r.name for r in GRID[7:])
+
+# round 2 "best" criteria (pre-registered 2026-12-08, before looking at round-2 results):
+# lexicographic, (key, higher_is_better, tolerance). Values within `tol` of the best in the current
+# group count as tied and go to the next criterion.
+RANK_CRITERIA = (
+    ("med5y", True, 0.001),    # (a) median rolling-5y excess terminal wealth vs DCA (fraction)
+    ("win3y", True, 0.02),     # (b) share of rolling-3y windows beating DCA
+    ("p5_5y", True, 0.002),    # (c) 5th-pct rolling-5y excess (less negative is better)
+    ("xirr", True, 0.0005),    # (d) full-period XIRR
+    ("mdd", False, 0.01),      # (e) full-period wealth MDD (lower is better)
 )
 
 
@@ -239,11 +261,121 @@ def rolling_summary(roll: dict, base: str = "DCA") -> dict:
         exk = [x - y for x, y in zip(xs, b)]
         out[name] = {
             "n_windows": len(xs),
-            "win_rate": sum(1 for e in ex if e > 0) / len(ex),
+            "win_rate": sum(1 for e in ex if e > 1e-9) / len(ex),
             "median_excess_pct": percentile(ex, 0.5),
             "p5_excess_pct": percentile(ex, 0.05),
             "p95_excess_pct": percentile(ex, 0.95),
             "median_excess_krw": percentile(exk, 0.5),
             "p5_excess_krw": percentile(exk, 0.05),
+            "min_excess_pct": min(ex),
+            "min_start": roll["start_dates"][ex.index(min(ex))],
         }
     return out
+
+
+# ── 라운드 2: 종합 순위 · FX 이어붙이기 · 추적오차 ─────────────────────────────
+def rank_metrics(full: dict, roll5: dict, roll3: dict, base: str = "DCA") -> dict:
+    """규칙별 순위 입력값. full: {rule: simulate 결과}, roll5/roll3: rolling_summary 결과(기준 base 제외).
+    base 자신은 초과수익 0, 승률 0(자기 자신을 strictly 이기지 못함)으로 둔다."""
+    out = {}
+    for name, f in full.items():
+        s5 = roll5.get(name, {"median_excess_pct": 0.0, "p5_excess_pct": 0.0})
+        s3 = roll3.get(name, {"win_rate": 0.0})
+        out[name] = {"med5y": s5["median_excess_pct"], "win3y": s3["win_rate"],
+                     "p5_5y": s5["p5_excess_pct"], "xirr": f["xirr"], "mdd": f["mdd_wealth"]}
+    return out
+
+
+def rank_rules(metrics: dict, criteria=RANK_CRITERIA) -> list[tuple[str, int]]:
+    """사전 기준 사전식 순위. 현재 그룹을 첫 기준으로 정렬 → 최상위 값에서 tol 이내는 동률 묶음 →
+    묶음 안에서 다음 기준 적용. 마지막까지 동률이면 이름순. 반환: [(규칙, 순위(1부터))]."""
+    def go(names: list[str], k: int) -> list[str]:
+        if len(names) <= 1:
+            return list(names)
+        if k == len(criteria):
+            return sorted(names)
+        key, high, tol = criteria[k]
+        sgn = 1.0 if high else -1.0
+        rest = sorted(names, key=lambda n: (-sgn * metrics[n][key], n))
+        out: list[str] = []
+        while rest:
+            lead = sgn * metrics[rest[0]][key]
+            grp = [n for n in rest if sgn * metrics[n][key] >= lead - tol - 1e-12]
+            rest = [n for n in rest if n not in grp]
+            out += go(grp, k + 1)
+        return out
+    order = go(list(metrics), 0)
+    return [(n, i + 1) for i, n in enumerate(order)]
+
+
+def splice_series(primary: list[tuple[date, float]], secondary: list[tuple[date, float]],
+                  overlap_days: int = 90) -> tuple[list[tuple[date, float]], dict]:
+    """primary 끝 날짜 이후의 secondary 값을 이어붙인다(수준 보정 없음). 정보: 이음새·겹침 구간 비율."""
+    end = primary[-1][0]
+    pm = dict(primary)
+    ratios = [v / pm[d] for d, v in secondary
+              if d in pm and 0 <= (end - d).days <= overlap_days and pm[d] > 0]
+    tail = [(d, v) for d, v in secondary if d > end]
+    info = {"primary_last": end.isoformat(), "n_appended": len(tail),
+            "appended_first": tail[0][0].isoformat() if tail else None,
+            "appended_last": tail[-1][0].isoformat() if tail else None,
+            "overlap_n": len(ratios),
+            "overlap_mean_ratio": sum(ratios) / len(ratios) if ratios else float("nan")}
+    return list(primary) + tail, info
+
+
+def asof_values(dates: list[date], vals: list[float], on: list[date], strict: bool) -> list[float | None]:
+    """on 의 각 날짜 기준 직전(strict=True 면 그 날짜 미만, 아니면 이하) 값. 없으면 None."""
+    out, j, last = [], 0, None
+    for d in on:
+        while j < len(dates) and (dates[j] < d if strict else dates[j] <= d):
+            last = vals[j]
+            j += 1
+        out.append(last)
+    return out
+
+
+def tracking_stats(act_dates: list[date], act: list[float], px_dates: list[date], px: list[float],
+                   strict: bool, step: int = 1) -> dict:
+    """실제 ETF(act, 한국 거래일) 대 대용(px, 미국 거래일) 일간/주간 수익률 비교.
+    strict=True 는 대용을 '직전 미국 거래일' 값으로 맞춘다(한국 종가는 전일 미국 종가를 반영).
+    step=5 면 5거래일 수익률. 반환: 추적오차(연, 로그수익률 차의 표준편차×√(252/step)), 상관, 누적 수익률 갭."""
+    pv = asof_values(px_dates, px, act_dates, strict)
+    keep = [i for i, v in enumerate(pv) if v is not None]
+    a = [act[i] for i in keep]
+    p = [pv[i] for i in keep]
+    idx = list(range(0, len(a), step))
+    ra = [math.log(a[idx[k]] / a[idx[k - 1]]) for k in range(1, len(idx))]
+    rp = [math.log(p[idx[k]] / p[idx[k - 1]]) for k in range(1, len(idx))]
+    n = len(ra)
+    diff = [x - y for x, y in zip(ra, rp)]
+    md = sum(diff) / n
+    te = math.sqrt(sum((x - md) ** 2 for x in diff) / (n - 1)) * math.sqrt(252 / step)
+    ma, mp = sum(ra) / n, sum(rp) / n
+    cov = sum((x - ma) * (y - mp) for x, y in zip(ra, rp))
+    va, vp = sum((x - ma) ** 2 for x in ra), sum((y - mp) ** 2 for y in rp)
+    years = (act_dates[keep[-1]] - act_dates[keep[0]]).days / 365.25
+    cum_a, cum_p = a[-1] / a[0] - 1, p[-1] / p[0] - 1
+    return {"n": n, "start": act_dates[keep[0]].isoformat(), "end": act_dates[keep[-1]].isoformat(),
+            "te_annual": te, "corr": cov / math.sqrt(va * vp) if va > 0 and vp > 0 else float("nan"),
+            "cum_actual": cum_a, "cum_proxy": cum_p, "cum_gap": (1 + cum_a) / (1 + cum_p) - 1,
+            "ann_gap": ((1 + cum_a) / (1 + cum_p)) ** (1 / years) - 1 if years > 0 else float("nan")}
+
+
+def spearman(xs: list[float], ys: list[float]) -> float:
+    def ranks(v):
+        order = sorted(range(len(v)), key=lambda i: v[i])
+        r = [0.0] * len(v)
+        i = 0
+        while i < len(order):
+            j = i
+            while j + 1 < len(order) and v[order[j + 1]] == v[order[i]]:
+                j += 1
+            for k in range(i, j + 1):
+                r[order[k]] = (i + j) / 2 + 1
+            i = j + 1
+        return r
+    rx, ry = ranks(xs), ranks(ys)
+    mx, my = sum(rx) / len(rx), sum(ry) / len(ry)
+    c = sum((a - mx) * (b - my) for a, b in zip(rx, ry))
+    return c / math.sqrt(sum((a - mx) ** 2 for a in rx) * sum((b - my) ** 2 for b in ry))

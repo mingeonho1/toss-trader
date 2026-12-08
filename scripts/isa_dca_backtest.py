@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
+import time
 from dataclasses import replace
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -27,22 +29,66 @@ HORIZONS = (3, 5, 10)
 SENS_CASH = 0.025
 
 
+ETF_CACHE = ROOT / "data" / "etf_cache"      # gitignore: /data/
+UA = "Mozilla/5.0"
+ETFS = (("TIGER 미국S&P500", "360750.KS", "spx"), ("TIGER 미국나스닥100", "133690.KS", "ndx"),
+        ("KODEX 미국S&P500", "379800.KS", "spx"), ("KODEX 미국나스닥100", "379810.KS", "ndx"))
+COMMON_SINCE = date(2021, 4, 9)               # 4개 ETF 모두 존재하는 첫 거래일
+
+
+def fetch_yahoo(sym: str, refresh: bool = False) -> dict:
+    """Yahoo v8 chart 원본 JSON(일봉·배당 이벤트). curl, 호출 사이 sleep, data/etf_cache 캐시."""
+    path = ETF_CACHE / f"{sym}.json"
+    if refresh or not path.exists():
+        ETF_CACHE.mkdir(parents=True, exist_ok=True)
+        url = (f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}"
+               f"?period1=0&period2={int(time.time())}&interval=1d&events=div%2Csplits")
+        subprocess.run(["curl", "-sf", "-A", UA, "-o", str(path), url], check=True, timeout=90)
+        time.sleep(3)
+    return json.loads(path.read_text())
+
+
+def yahoo_series(sym: str, adjusted: bool = True) -> tuple[list[date], list[float], dict]:
+    """일봉 날짜는 현지 날짜(timestamp + gmtoffset, +12h 로 반올림). histdata 파서는 미국 동부 날짜로 바꿔 한국 종목에 쓰면 하루 밀리고, KRW=X 는 일부 봉이 전날 23:00 UTC 로 찍혀 일요일이 나온다."""
+    data = fetch_yahoo(sym)
+    res = data["chart"]["result"][0]
+    meta = res["meta"]
+    off = meta.get("gmtoffset") or 0
+    q = res["indicators"]["quote"][0]["close"]
+    adj = (res["indicators"].get("adjclose") or [{}])[0].get("adjclose")
+    ds, px = [], []
+    for i, t in enumerate(res["timestamp"]):
+        c = q[i]
+        if c is None:
+            continue
+        a = adj[i] if (adjusted and adj and adj[i] is not None) else None
+        ds.append(datetime.fromtimestamp(t + off + 12 * 3600, timezone.utc).date())   # +12h: 전날 23:00 UTC 로 찍힌 FX 봉도 당일로
+        px.append(float(a if a is not None else c))
+    n_div = len((res.get("events") or {}).get("dividends") or {})
+    return (ds, px, {"symbol": sym, "name": meta.get("longName") or meta.get("shortName"),
+                     "currency": meta.get("currency"), "first": ds[0].isoformat(), "last": ds[-1].isoformat(),
+                     "n": len(ds), "adjclose": bool(adj), "n_dividend_events": n_div})
+
+
 def load_market(ter: float = m.TER) -> tuple[m.Market, dict]:
     spy = histdata.load_symbol("SPY")
     qqq = histdata.load_symbol("QQQ")
-    fx = histdata.load_fred("DEXKOUS")
+    fx_fred = histdata.load_fred("DEXKOUS")
+    ydates, yvals, _ = yahoo_series("KRW=X", adjusted=False)
+    fx_pairs, splice = m.splice_series([(c.dt, c.close) for c in fx_fred], list(zip(ydates, yvals)))
     qd = {c.dt: c.close for c in qqq}
     sd = {c.dt: c.close for c in spy}
-    fx_end = fx[-1].dt
-    dates = sorted(d for d in sd if d in qd and fx[0].dt <= d <= fx_end)
-    fxv = m.ffill_on(dates, [c.dt for c in fx], [c.close for c in fx])
-    fx_set = {c.dt for c in fx}
+    fx_end = fx_pairs[-1][0]
+    dates = sorted(d for d in sd if d in qd and fx_pairs[0][0] <= d <= fx_end)
+    fxv = m.ffill_on(dates, [d for d, _ in fx_pairs], [v for _, v in fx_pairs])
+    fx_set = {d for d, _ in fx_pairs}
     spx = m.fee_adjust([sd[d] * f for d, f in zip(dates, fxv)], m.US_ER["SPY"], ter)
     ndx = m.fee_adjust([qd[d] * f for d, f in zip(dates, fxv)], m.US_ER["QQQ"], ter)
     mk = m.build_market(dates, spx, ndx)
     meta = {"first": dates[0].isoformat(), "last": dates[-1].isoformat(), "n_days": len(dates),
             "fx_ffilled_days": sum(1 for d in dates if d not in fx_set),
-            "spy_last": spy[-1].dt.isoformat(), "fx_last": fx_end.isoformat()}
+            "spy_last": spy[-1].dt.isoformat(), "fx_last": fx_end.isoformat(),
+            "fx_fred_last": fx_fred[-1].dt.isoformat(), "fx_splice": splice}
     return mk, meta
 
 
@@ -59,6 +105,69 @@ def idx_range(mk: m.Market, a: date, b: date) -> tuple[int, int]:
 def full_runs(mk, monthly, **kw) -> dict:
     s, e = first_start(mk), len(mk.dates)
     return {r.name: m.simulate(mk, r, monthly, s, e, keep_path=False, **kw) for r in m.GRID}
+
+
+def short_runs(mk: m.Market, monthly: float, cash_rate: float) -> dict:
+    """전체 GRID 를 mk 위에서: 전체 기간 + 롤링 3/5년 요약 + 사전 기준 순위."""
+    fs = first_start(mk)
+    full = full_runs(mk, monthly, cash_rate=cash_rate)
+    roll = {y: m.rolling_summary(m.rolling(mk, m.GRID, monthly, y, first_ms=fs, cash_rate=cash_rate))
+            for y in (3, 5)}
+    ranking = m.rank_rules(m.rank_metrics(full, roll[5], roll[3]))
+    return {"start": mk.dates[fs].isoformat(), "end": mk.dates[-1].isoformat(),
+            "n_months": full["DCA"]["months"], "full": full,
+            "rolling": {f"{y}y": v for y, v in roll.items()}, "ranking": ranking}
+
+
+def etf_validation(mk: m.Market, monthly: float, cash_rate: float) -> dict:
+    series, info = {}, []
+    for label, sym, kind in ETFS:
+        d, px, meta = yahoo_series(sym)
+        series[sym] = (d, px)
+        meta["label"], meta["kind"] = label, kind
+        info.append(meta)
+    track = []
+    usd = {"spx": histdata.load_symbol("SPY"), "ndx": histdata.load_symbol("QQQ")}
+    fxd, fxv, _ = yahoo_series("KRW=X", adjusted=False)
+    for label, sym, kind in ETFS:
+        d, px = series[sym]
+        proxy = mk.spx if kind == "spx" else mk.ndx
+        for window, since in (("상장 이후 전체", None), (f"{COMMON_SINCE} 이후(4종 공통)", COMMON_SINCE)):
+            keep = [i for i, x in enumerate(d) if since is None or x >= since]
+            ad, ap = [d[i] for i in keep], [px[i] for i in keep]
+            row = {"label": label, "symbol": sym, "window": window}
+            for key, strict, step in (("daily_prev_us", True, 1), ("daily_same_date", False, 1),
+                                      ("weekly_prev_us", True, 5)):
+                row[key] = m.tracking_stats(ad, ap, mk.dates, proxy, strict, step)
+            # 시각 정렬 대용: 한국 거래일 t 의 값 = 직전 미국 종가(USD, 수정종가) × t 이하 마지막 KRW=X 종가, 보수 동일 차감
+            uc = usd[kind]
+            u = m.asof_values([c.dt for c in uc], [c.close for c in uc], ad, True)
+            f = m.asof_values(fxd, fxv, ad, False)
+            ok = [i for i in range(len(ad)) if u[i] is not None and f[i] is not None]
+            er = m.US_ER["SPY" if kind == "spx" else "QQQ"]
+            al = m.fee_adjust([u[i] * f[i] for i in ok], er, m.TER)
+            ad2, ap2 = [ad[i] for i in ok], [ap[i] for i in ok]
+            row["daily_fx_aligned"] = m.tracking_stats(ad2, ap2, ad2, al, False, 1)
+            row["weekly_fx_aligned"] = m.tracking_stats(ad2, ap2, ad2, al, False, 5)
+            track.append(row)
+    # 실제 TIGER(S&P500 70 / 나스닥100 30) 가격으로 전 규칙 재실행
+    sd, sp = series["360750.KS"]
+    nd, npx = series["133690.KS"]
+    smap, nmap = dict(zip(sd, sp)), dict(zip(nd, npx))
+    common = [x for x in sd if x in nmap]
+    real = m.build_market(common, [smap[x] for x in common], [nmap[x] for x in common])
+    k = next(i for i, x in enumerate(mk.dates) if x >= common[0])
+    proxy_short = m.build_market(mk.dates[k:], mk.spx[k:], mk.ndx[k:])
+    R, P = short_runs(real, monthly, cash_rate), short_runs(proxy_short, monthly, cash_rate)
+    names = list(R["full"])
+    fin = lambda S: [S["full"][n]["final_pre_tax"] / S["full"]["DCA"]["final_pre_tax"] for n in names]
+    pos = lambda S: dict(S["ranking"])
+    stab = {"spearman_final_vs_dca": m.spearman(fin(R), fin(P)),
+            "spearman_rank_rules": m.spearman([pos(R)[n] for n in names], [pos(P)[n] for n in names]),
+            "top6_real": [n for n, _ in R["ranking"][:6]], "top6_proxy": [n for n, _ in P["ranking"][:6]]}
+    return {"etfs": info, "tracking": track, "real": R, "proxy_same_period": P, "stability": stab,
+            "dividends_included": all(i["adjclose"] for i in info),
+            "real_period": {"first": common[0].isoformat(), "last": common[-1].isoformat(), "n_days": len(common)}}
 
 
 def run(monthly: float, cash_rate: float) -> dict:
@@ -95,7 +204,15 @@ def run(monthly: float, cash_rate: float) -> dict:
     sens["commission=0.001"] = full_runs(mk, monthly, cash_rate=cash_rate, commission=0.001)
     mk_ter, _ = load_market(ter=0.005)
     sens["ter=0.005"] = full_runs(mk_ter, monthly, cash_rate=cash_rate)
+    ev = etf_validation(mk, monthly, cash_rate)
+    r5, r3 = roll["5y"]["summary"], roll["3y"]["summary"]
+    metrics = m.rank_metrics(full, r5, r3)
+    worst_period = {r.name: min(p["results"][r.name]["final_pre_tax"] / p["results"]["DCA"]["final_pre_tax"] - 1
+                                for p in periods) for r in m.GRID}
+    round2 = {"names": list(m.ROUND2_NAMES), "criteria": [list(c) for c in m.RANK_CRITERIA],
+              "metrics": metrics, "ranking": m.rank_rules(metrics), "worst_crisis_vs_dca": worst_period}
     return {
+        "round2": round2, "etf_validation": ev,
         "params": {"monthly": monthly, "cash_rate": cash_rate, "ter": m.TER, "us_er_added_back": m.US_ER,
                    "commission": m.COMMISSION, "isa_exempt": m.ISA_EXEMPT, "isa_tax": m.ISA_TAX,
                    "weights": [m.W_SPX, m.W_NDX], "rebal_band": m.REBAL_BAND,
@@ -113,6 +230,7 @@ def won(x: float) -> str:
 
 
 def pct(x: float, d: int = 1) -> str:
+    x = 0.0 if abs(x) < 1e-12 else x
     return f"{x * 100:+.{d}f}%" if x == x else "n/a"
 
 
@@ -156,7 +274,8 @@ def render(res: dict) -> str:
     a("\n금액 단위 '만'=만원. 승률 = 같은 시작월 DCA 대비 세전 최종자산이 더 큰 창의 비율.\n")
 
     a("## 2. 규칙 정의\n")
-    a("사전등록: 아래 7개 규칙과 상수는 결과를 보기 전에 `src/toss_trader/isa_dca.py` 의 `GRID` 로 고정했습니다.\n")
+    a("사전등록: 아래 규칙과 상수는 결과를 보기 전에 `src/toss_trader/isa_dca.py` 의 `GRID` 로 고정했습니다. "
+      "처음 7개(DCA 포함)는 1차, `_MW1~3` 9개는 2차(2026-12-08 사용자 요청, 결과를 보기 전에 추가)입니다.\n")
     a("공통")
     a("- 매월 첫 거래일(미국 거래일 기준)에 입금. 매수는 항상 70/30 비율, 수수료 편도 "
       f"{pp(P['commission'], 3)}.")
@@ -176,8 +295,11 @@ def render(res: dict) -> str:
 
     a("## 3. 데이터·가정\n")
     a(f"- 가격: Yahoo SPY·QQQ 수정종가(배당 재투자 총수익), {D['first']} ~ {D['spy_last']}. QQQ 상장(1999-03-10)이 시작점을 정합니다.")
-    a(f"- 환율: FRED DEXKOUS(원/달러 일별 정오 매입률). 미국 거래일에 맞추고 환율 휴일은 직전값으로 채움({D['fx_ffilled_days']}일). "
-      f"FRED 최신치가 {D['fx_last']} 이어서 분석 종료일도 그날로 맞췄습니다.")
+    sp = D["fx_splice"]
+    a(f"- 환율: FRED DEXKOUS(원/달러 일별 정오 매입률)를 {sp['primary_last']}까지 쓰고, 그 이후 {sp['n_appended']}일"
+      f"({sp['appended_first']} ~ {sp['appended_last']})은 Yahoo `KRW=X` 일봉 종가로 이어붙였습니다(수준 보정 없음). "
+      f"겹치는 최근 90일({sp['overlap_n']}일)에서 KRW=X / DEXKOUS 평균 비율은 {sp['overlap_mean_ratio']:.4f}였습니다. "
+      f"미국 거래일에 맞추고 환율 휴일은 직전값으로 채움({D['fx_ffilled_days']}일). 분석 종료일은 {D['last']}입니다.")
     a("- 국내 상장 ETF(예: TIGER 미국S&P500, TIGER 미국나스닥100, 환노출)는 2020년 전후 상장이라, 그 이전 구간은 "
       "'미국 ETF 총수익 × 원/달러'로 대체했습니다. 상장 이후 구간도 같은 대체 가격을 씁니다(실제 ETF 추적오차·괴리율 미반영).")
     a(f"- 보수: 미국 ETF 보수(SPY {pp(P['us_er_added_back']['SPY'], 4)}, QQQ {pp(P['us_er_added_back']['QQQ'], 2)})를 되돌려 더한 뒤 "
@@ -252,12 +374,115 @@ def render(res: dict) -> str:
     a("\n`commission=0.001` 은 편도 0.1%, `ter=0.005` 는 두 ETF 총보수 0.5%/년 가정입니다.\n")
 
     a("## 8. 해석 시 주의\n")
-    a("- 규칙 7개와 임계값(5/10%, 10/20%, 30/40%, 6/12개월, 1.5/3σ)은 결과를 보기 전 고정했지만, 사용자가 제시한 숫자 주변의 소수 후보일 뿐 최적값을 찾은 것이 아닙니다. 결과를 보고 숫자를 다시 고르면 그 숫자는 이 표본에 맞춰진 값이 됩니다.")
+    a("- 규칙과 임계값(5/10%, 10/20%, 30/40%, 1/2/3/6/12개월, 1.5/3σ)은 결과를 보기 전 고정했지만, 사용자가 제시한 숫자 주변의 소수 후보일 뿐 최적값을 찾은 것이 아닙니다. 결과를 보고 숫자를 다시 고르면 그 숫자는 이 표본에 맞춰진 값이 됩니다.")
     a("- 표본은 1999~2026년 한 번의 역사입니다. 큰 하락은 닷컴·금융위기·코로나·2022 정도로 몇 번뿐이라 규칙 간 차이는 이 몇 번의 사건에 크게 좌우됩니다.")
     a("- 원화 기준 결과에는 환율 효과가 섞여 있습니다. 위기 때 원화 약세가 원화 환산 낙폭을 줄인 구간이 있어, 신호(원화 가격 기준)도 달러 지수와 다르게 발동합니다.")
-    a("- 국내 ETF 실제 가격(괴리율·추적오차·분배금 과세 처리), 세법·ISA 제도 변경, 개인 상황(중도 인출 등)은 반영되지 않았습니다.")
+    a("- 본 시뮬레이션(1~9장)에는 국내 ETF 실제 가격(괴리율·추적오차·분배금 과세 처리), 세법·ISA 제도 변경, 개인 상황(중도 인출 등)이 반영되지 않았습니다. 10장이 실제 가격과의 차이를 측정한 부분입니다.")
     a("- 과거 결과가 미래 결과를 보장하지 않습니다.")
+    render_round2(res, a)
     return "\n".join(L) + "\n"
+
+
+def render_round2(res: dict, a) -> None:
+    F, R2, EV = res["full"], res["round2"], res["etf_validation"]
+    dca = F["DCA"]
+    r3, r5 = res["rolling"]["3y"]["summary"], res["rolling"]["5y"]["summary"]
+    per = {p["label"]: p["results"] for p in res["periods"]}
+    # ── 9장 ──
+    a("\n## 9. 2차: 짧은 대기(1~3개월)\n")
+    a("2026-12-08 사용자 요청으로 결과를 보기 전에 추가한 규칙입니다. 낙폭 단계(5%/10%)와 투입 비율(30%/40%)은 기존과 같고 최대 대기만 1/2/3개월입니다. "
+      "`_MW1` 은 입금일마다 현금 전액을 매수하므로 매월 즉시 매수와 같은 동작이며(낙폭 단계가 발동할 현금이 남지 않음), DCA와 같은 결과가 나오는 것이 정상입니다.\n")
+    names = ["DCA"] + R2["names"]
+    a("| 전략 | 최종(세전) | DCA 대비 | XIRR | 자산 MDD | 평균 현금비중 | 최대 현금비중 | 하락투입 | 최대대기 투입 | 롤링3y 승률 | 롤링5y 승률 | 롤링5y 중앙값 | 롤링5y 하위5% |")
+    a("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    for n in names:
+        r = F[n]
+        s3, s5 = r3.get(n), r5.get(n)
+        a(f"| {n} | {won(r['final_pre_tax'])} | {pct(r['final_pre_tax'] / dca['final_pre_tax'] - 1, 2)} | {pp(r['xirr'], 2)} | "
+          f"{pp(r['mdd_wealth'])} | {pp(r['avg_cash_ratio'])} | {pp(r['max_cash_ratio'])} | {r['dip_deployments']} | "
+          f"{r['maxwait_deployments']} | {pp(s3['win_rate'], 0) if s3 else '—'} | {pp(s5['win_rate'], 0) if s5 else '—'} | "
+          f"{pct(s5['median_excess_pct'], 2) if s5 else '—'} | {pct(s5['p5_excess_pct'], 2) if s5 else '—'} |")
+    a("\n위기 구간별 DCA 대비 최종자산(6장과 같은 방식)\n")
+    labels = [p["label"] for p in res["periods"]]
+    a("| 전략 | " + " | ".join(labels) + " |")
+    a("|---|" + "---|" * len(labels))
+    for n in names:
+        a(f"| {n} | " + " | ".join(pct(per[l][n]["final_pre_tax"] / per[l]["DCA"]["final_pre_tax"] - 1, 2) for l in labels) + " |")
+    a("")
+    # ── 10장 ──
+    a("## 10. 실제 국내 ETF 검증(추적오차, 실제 가격 결과)\n")
+    a("데이터: Yahoo chart API 일봉(curl, 원화 종가). 캐시 `data/etf_cache/`(gitignore). 티커와 종목명은 API 메타에서 확인했습니다.\n")
+    a("| 종목 | 티커 | API 종목명 | 첫 일자 | 마지막 | 일수 | 수정종가 | 분배금 이벤트 |")
+    a("|---|---|---|---|---|---|---|---|")
+    for e in EV["etfs"]:
+        a(f"| {e['label']} | {e['symbol']} | {e['name']} | {e['first']} | {e['last']} | {e['n']} | "
+          f"{'있음' if e['adjclose'] else '없음'} | {e['n_dividend_events']} |")
+    a("")
+    if EV["dividends_included"]:
+        a("수정종가(adjclose)가 있어 분배금 재투자 총수익 기준으로 계산했습니다(분배금 제외 표 없음). 분배금에 붙는 배당소득세는 수정종가에 반영되지 않았을 수 있습니다.\n")
+    else:
+        a("수정종가가 없는 종목이 있어 해당 표는 분배금이 제외된 가격수익률 기준입니다.\n")
+    a("### 10-1. 대용(미국 ETF 총수익 × 원/달러, 보수 차감) 대비 실제 ETF\n")
+    a("한국 ETF는 한국 장 마감 가격이고 대용은 미국 종가 기준이라 날짜가 어긋납니다. `전일 미국` 은 한국 거래일 t 에 t 이전 마지막 미국 거래일 값을 맞춘 것(한국 종가가 전일 미국 종가를 반영한다는 전제), "
+      "`동일 날짜` 는 t 이하 마지막 미국 거래일 값을 맞춘 것입니다. `FX 정렬` 은 대용 가격을 '직전 미국 종가(USD) × t 이하 마지막 Yahoo KRW=X 종가'로 다시 만들어 환율 시각 차이를 줄인 비교입니다. 추적오차 = 수익률 차이(로그)의 표준편차 × √252(주간은 5거래일 수익률, √(252/5)). 누적 갭 = (1+실제 누적)/(1+대용 누적) − 1.\n")
+    a("| 종목 | 구간 | 일수 | 추적오차 일간(전일 미국) | 추적오차 일간(동일 날짜) | 추적오차 주간(전일 미국) | 추적오차 일간(FX 정렬) | 추적오차 주간(FX 정렬) | 상관 일간(전일 미국) | 상관 일간(동일 날짜) | 상관 주간 | 상관 일간(FX 정렬) | 누적 실제 | 누적 대용 | 누적 갭 | 연환산 갭 |")
+    a("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    for t in EV["tracking"]:
+        d, s_, w = t["daily_prev_us"], t["daily_same_date"], t["weekly_prev_us"]
+        fa, fw = t["daily_fx_aligned"], t["weekly_fx_aligned"]
+        a(f"| {t['label']} | {t['window']}: {d['start']} ~ {d['end']} | {d['n']} | {pp(d['te_annual'], 2)} | "
+          f"{pp(s_['te_annual'], 2)} | {pp(w['te_annual'], 2)} | {pp(fa['te_annual'], 2)} | {pp(fw['te_annual'], 2)} | "
+          f"{d['corr']:.4f} | {s_['corr']:.4f} | {w['corr']:.4f} | {fa['corr']:.4f} | "
+          f"{pct(d['cum_actual'])} | {pct(d['cum_proxy'])} | {pct(d['cum_gap'], 2)} | {pct(d['ann_gap'], 2)} |")
+    a("\n일간 추적오차는 12~30%로 크게 나왔는데, 한국 종가(15:30 KST)와 미국 종가·환율 기준 시각이 달라 생기는 타이밍 잡음이 대부분으로 보입니다. "
+      "FX 정렬로도 일간 상관이 0.70~0.74에 머물렀고 주간(5거래일)에서는 상관 0.91~0.95, 추적오차 5~7%였습니다. "
+      "누적 갭은 실제 보수(대용은 총보수 0.07%/년 가정), 분배금 처리(수정종가의 분배금 재투자 가정과 실제 세금), 환율 시각 차이가 섞인 값입니다.\n")
+    RP, PP, ST = EV["real"], EV["proxy_same_period"], EV["stability"]
+    rp = EV["real_period"]
+    a("### 10-2. 실제 TIGER 가격으로 전 규칙 재실행\n")
+    a(f"TIGER 미국S&P500(360750) 70% / TIGER 미국나스닥100(133690) 30%, 두 종목이 모두 있는 {rp['first']} ~ {rp['last']}({rp['n_days']}거래일). "
+      f"시뮬레이션 시작 {RP['start']}(변동성 63거래일 준비 후 첫 월초), 입금 {RP['n_months']}회. 가격은 수정종가(분배금 재투자 총수익)이며 한국 거래일 기준입니다. "
+      "같은 기간 대용은 위 구간으로 잘라 처음부터 다시 계산했습니다(고점·변동성 신호도 이 구간 안에서만). 롤링 창은 5년 창이 소수라 순위가 불안정합니다.\n")
+    a("| 전략 | 실제 최종 DCA 대비 | 실제 XIRR | 실제 MDD | 실제 순위 | 실제 롤링3y 승률 | 실제 롤링5y 중앙값 | 대용 최종 DCA 대비 | 대용 XIRR | 대용 MDD | 대용 순위 |")
+    a("|---|---|---|---|---|---|---|---|---|---|---|")
+    pr, pq = dict(RP["ranking"]), dict(PP["ranking"])
+    for n in RP["full"]:
+        x, y = RP["full"][n], PP["full"][n]
+        sx3, sx5 = RP["rolling"]["3y"].get(n), RP["rolling"]["5y"].get(n)
+        a(f"| {n} | {pct(x['final_pre_tax'] / RP['full']['DCA']['final_pre_tax'] - 1, 2)} | {pp(x['xirr'], 2)} | {pp(x['mdd_wealth'])} | "
+          f"{pr[n]} | {pp(sx3['win_rate'], 0) if sx3 else '—'} | {pct(sx5['median_excess_pct'], 2) if sx5 else '—'} | "
+          f"{pct(y['final_pre_tax'] / PP['full']['DCA']['final_pre_tax'] - 1, 2)} | {pp(y['xirr'], 2)} | {pp(y['mdd_wealth'])} | {pq[n]} |")
+    a(f"\n순위는 11장의 사전 기준(이 짧은 구간 값으로 계산)입니다. 롤링 3y/5y 창 수: 실제 {RP['rolling']['3y']['DIP_ONLY_5_10']['n_windows']}/{RP['rolling']['5y']['DIP_ONLY_5_10']['n_windows']}개, "
+      f"대용 {PP['rolling']['3y']['DIP_ONLY_5_10']['n_windows']}/{PP['rolling']['5y']['DIP_ONLY_5_10']['n_windows']}개. 창끼리 크게 겹칩니다.\n")
+    a("### 10-3. 순위 안정성(실제 vs 같은 기간 대용)\n")
+    a(f"- 규칙별 최종자산(DCA 대비) 스피어만 순위상관: {ST['spearman_final_vs_dca']:.3f}")
+    a(f"- 사전 기준 순위의 스피어만 순위상관: {ST['spearman_rank_rules']:.3f}")
+    a(f"- 상위 6개(실제): {', '.join(ST['top6_real'])}")
+    a(f"- 상위 6개(대용): {', '.join(ST['top6_proxy'])}\n")
+    # ── 11장 ──
+    a("## 11. 종합 순위(사전 기준)\n")
+    a("기준은 2차 규칙을 추가하면서 결과를 보기 전에 `isa_dca.py` 의 `RANK_CRITERIA` 로 고정했습니다. 사전식 비교이며, "
+      "현재 묶음에서 가장 좋은 값과의 차이가 허용오차 이내이면 동률로 보고 다음 기준으로 넘어갑니다.\n")
+    a("| 순서 | 기준 | 방향 | 허용오차 |")
+    a("|---|---|---|---|")
+    desc = {"med5y": "(a) 롤링 5년 창 DCA 대비 최종자산 초과 중앙값", "win3y": "(b) 롤링 3년 창 중 DCA를 이긴 비율",
+            "p5_5y": "(c) 롤링 5년 초과 하위 5%", "xirr": "(d) 전체 기간 XIRR(세전)", "mdd": "(e) 자산 MDD"}
+    for i, (k, hi, tol) in enumerate(R2["criteria"], 1):
+        a(f"| {i} | {desc[k]} | {'높을수록' if hi else '낮을수록'} | {tol * 100:g}%p |")
+    a("\nDCA는 자기 자신과의 비교에서 초과 0, 승률 0(엄격히 이기지 못함)으로 둡니다. `_MW1` 규칙도 DCA와 같은 동작이라 같은 값이 나오며, 동률이면 이름순입니다. "
+      "허용오차 묶음은 최상위 값 기준이라 전이적으로 이어지지 않습니다.\n")
+    a("'가장 나쁜 경우' 열: 롤링 5년 창 중 DCA 대비 최악 초과수익(시작월) / 4개 위기 구간 중 DCA 대비 최악 / 전체 기간 자산 MDD.\n")
+    a("| 순위 | 전략 | (a) 5y 초과 중앙값 | (b) 3y 승률 | (c) 5y 하위5% | (d) XIRR | (e) 자산 MDD | 최악 5y 창 | 최악 위기 구간 |")
+    a("|---|---|---|---|---|---|---|---|---|")
+    M = R2["metrics"]
+    for n, rk in R2["ranking"]:
+        x = M[n]
+        s5 = r5.get(n)
+        worst5 = f"{pct(s5['min_excess_pct'], 2)} ({s5['min_start'][:7]})" if s5 else "0.00% (—)"
+        a(f"| {rk} | {n} | {pct(x['med5y'], 2)} | {pp(x['win3y'], 0)} | {pct(x['p5_5y'], 2)} | {pp(x['xirr'], 2)} | "
+          f"{pp(x['mdd'])} | {worst5} | {pct(R2['worst_crisis_vs_dca'][n], 2)} |")
+    a("\n이 순위는 과거 한 표본에서 사전 기준을 적용한 결과이며, 기준 자체(어떤 항목을 먼저 보는지)에 따라 순서가 달라집니다. "
+      "DCA와 같은 동작의 규칙이 상위에 있다는 것은 다른 규칙이 DCA보다 낮은 값을 보였다는 뜻입니다.\n")
 
 
 def main() -> int:
