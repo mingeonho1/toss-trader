@@ -1,6 +1,6 @@
 # Forward Paper Strategy Comparison
 
-- Generated: `2026-12-07T21:26:16.218754+00:00`
+- Generated: `2026-12-08T07:29:52.797166+00:00`
 - Session date: `2026-12-08`
 - Real orders: none. These are virtual fills using current prices plus the cost model.
 - Cost model: roundtrip `70bps`
@@ -11,21 +11,21 @@
 | Symbol | Price | Freshness |
 |---|---:|---|
 | BIL | $91.45 | fresh |
-| EFA | $101.56 | fresh |
-| GLD | $346.17 | fresh |
-| IEF | $90.95 | fresh |
-| IWM | $271.19 | fresh |
-| QQQ | $644.25 | fresh |
-| SCHD | $35.49 | fresh |
-| SPY | $721.02 | fresh |
+| EFA | $101.78 | fresh |
+| GLD | $346.69 | fresh |
+| IEF | $90.98 | fresh |
+| IWM | $272.14 | fresh |
+| QQQ | $649.25 | fresh |
+| SCHD | $35.48 | fresh |
+| SPY | $723.86 | fresh |
 
 ## Portfolios
 
 | Strategy | Mode | Target | Equity | Money Return | TWR | Cash | Trades | Cost | MDD | Sharpe | Positions | Note |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|
-| Lump-sum ETF baseline QQQ60/SCHD25/GLD15 | buy_once | GLD:15%, QQQ:60%, SCHD:25% | $90.67 | -9.33% | -7.29% | $0.00 | 3 | $0.2991 | -12.62% | -1.41 | GLD $12.93 (-13.52%), QQQ $51.53 (-13.85%), SCHD $26.20 (+5.13%) |  |
-| Dual momentum top1 -> IEF | rebalance | IWM:100% | $88.88 | -11.12% | -9.63% | $0.00 | 3 | $0.8513 | -16.12% | -1.73 | IWM $88.88 (-3.13%) |  |
-| QQQ 200d regime filter -> IEF | rebalance | IEF:100% | $86.56 | -13.44% | -11.99% | $0.00 | 3 | $0.8237 | -18.57% | -1.66 | IEF $86.56 (-0.69%) |  |
+| Lump-sum ETF baseline QQQ60/SCHD25/GLD15 | buy_once | GLD:15%, QQQ:60%, SCHD:25% | $91.09 | -8.91% | -6.87% | $0.00 | 3 | $0.2991 | -12.62% | -1.32 | GLD $12.95 (-13.39%), QQQ $51.93 (-13.18%), SCHD $26.20 (+5.10%) |  |
+| Dual momentum top1 -> IEF | rebalance | IWM:100% | $89.19 | -10.81% | -9.31% | $0.00 | 3 | $0.8513 | -16.12% | -1.68 | IWM $89.19 (-2.79%) |  |
+| QQQ 200d regime filter -> IEF | rebalance | IEF:100% | $86.59 | -13.41% | -11.96% | $0.00 | 3 | $0.8237 | -18.57% | -1.65 | IEF $86.59 (-0.66%) |  |
 | SMA 20/60 trend top3 | rebalance | cash | $90.19 | -9.81% | -7.40% | $90.19 | 16 | $2.4400 | -9.21% | -3.44 | cash |  |
 
 ## Latest Virtual Trades

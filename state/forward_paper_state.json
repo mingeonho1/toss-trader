@@ -5371,6 +5371,69 @@
           "total_contributed": 100.0
         }
       }
+    },
+    {
+      "ts": "2026-12-08T07:29:52.797166+00:00",
+      "session_date": "2026-12-08",
+      "regular_market": {
+        "startTime": "2026-12-08T23:30:00.000+09:00",
+        "endTime": "2026-12-09T06:00:00.000+09:00"
+      },
+      "prices": {
+        "BIL": 91.45,
+        "EFA": 101.78,
+        "GLD": 346.69,
+        "IEF": 90.98,
+        "IWM": 272.14,
+        "QQQ": 649.25,
+        "SCHD": 35.48,
+        "SPY": 723.86
+      },
+      "stale_symbols": [],
+      "flows": {
+        "lumpsum_etf": 0.0,
+        "dual_momentum": 0.0,
+        "regime_200d": 0.0,
+        "sma_cross": 0.0
+      },
+      "strategies": {
+        "lumpsum_etf": {
+          "equity": 91.08543670088545,
+          "money_return": -0.08914563299114553,
+          "cash": 0.0,
+          "weights": {
+            "QQQ": 0.6,
+            "SCHD": 0.25,
+            "GLD": 0.15
+          },
+          "total_contributed": 100.0
+        },
+        "dual_momentum": {
+          "equity": 89.18801422421771,
+          "money_return": -0.10811985775782285,
+          "cash": 0.0,
+          "weights": {
+            "IWM": 1.0
+          },
+          "total_contributed": 100.0
+        },
+        "regime_200d": {
+          "equity": 86.58735348558933,
+          "money_return": -0.13412646514410664,
+          "cash": 0.0,
+          "weights": {
+            "IEF": 1.0
+          },
+          "total_contributed": 100.0
+        },
+        "sma_cross": {
+          "equity": 90.18840956868037,
+          "money_return": -0.09811590431319628,
+          "cash": 90.18840956868037,
+          "weights": {},
+          "total_contributed": 100.0
+        }
+      }
     }
   ]
 }

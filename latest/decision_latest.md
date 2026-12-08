@@ -1,6 +1,6 @@
 # 오늘의 판단 (데일리 결정 엔진)
 
-- 생성: `2026-12-07T21:27:43+00:00`  ·  ET 세션: `2026-12-07`  ·  장부: `/Users/mingh/github/toss-trader/data/paperlab`
+- 생성: `2026-12-08T07:31:13+00:00`  ·  ET 세션: `2026-12-07`  ·  장부: `C:\Users\mingh\github\toss-trader\data\paperlab`
 - 결정론적 · LLM 없음 · **주문 없음** · 멱등(같은 세션 날짜 재실행 = 동일 결과).
 - 규칙: `docs/loop/decision_rules.md` (사전등록 2026-09-29). 기대치: `docs/loop/backtest_expectations.json`.
 
@@ -71,19 +71,6 @@
 
 ## 🤖 LLM 판단 (gpt-6-astra)
 
-- 상태: **채택(accepted)** · 모델 `gpt-6-astra` · 시도 1회 · prompt_hash `5ed9319be8f13526`
-- 입장(stance): **hold_dca** · 추천 전략: `None` · 슬리브 0.0% · confidence 0.99
-- 무엇이 바뀌었나: 직전 거래일인 2026-12-04 대비 상태 전환은 없고 실계좌 표시 선두 mom_top5_ndx도 EVALUATING·실행 불가로 동일하다. 미결 요청에 기록된 n=49에서 오늘 n=50으로 진행했다. ftlt_hibeta의 z는 -2.9603→-3.1254, ftlt_hibeta_psq는 -2.6798→-2.8272, hibeta_basket은 -2.6926→-2.8431, simple_hibeta는 -2.2143→-2.3725로 하방 괴리가 확대됐다. buffer_hibeta는 -2.1121→-1.9696으로 괴리가 축소됐지만 DEMOTED를 유지한다. overnight_qqq는 기록된 누적수익률 약 -7.44%에서 -8.70%로 손실이 확대됐으나 z는 1.5627→1.5969로 소폭 상승했다. 전일 전체 지표가 없어 다른 전략의 일별 손익 변화는 판단하지 않는다.
-- 판단 근거: 실계좌 추천 요건인 CANDIDATE 또는 LIVE_READY 전략이 없어 전략 배분을 보류한다. confidence는 보류 결정에 대한 확신이며 괴리 원인에 대한 확신은 아니다. 고베타 실계좌 전략의 지속적인 음의 z는 불리한 공통 노출·레짐 영향을 우선 조사할 근거지만, 상관된 전략의 동행을 독립 증거로 볼 수는 없다. 비용 원장과 노출별 손익이 없어 수수료 주도 손실이나 레짐 전환을 확정하지 않는다. overnight_qqq의 양의 z도 음의 백테스트 기대 대비 상대적 상방 괴리일 뿐이며, 노이즈를 우선 가설로 유지한다. mom_top5_ndx는 n=50에도 누적수익률·변동성·최대낙폭이 모두 0이므로 정상 대기인지 확인하기 전에는 운용 성과로 해석하지 않는다. 추가 강등을 뒷받침할 새 증거는 부족하다.
-- 관찰 항목:
-  - ftlt_hibeta의 z=-3.1254와 관련 고베타 전략의 하방 괴리 지속 여부
-  - buffer_hibeta의 z 개선과 별개로 유지되는 DEMOTED 상태 및 dd_ratio=0.9396
-  - mom_top5_ndx의 무수익·무변동 상태가 정상 대기인지 신호·가격·장부 누락인지
-  - overnight_qqq의 절대손실 확대와 백테스트 대비 상방 괴리를 구분
-  - n=50은 거래 횟수나 독립 표본 수를 뜻한다고 단정할 수 없으며, 단기 연율화 성과를 장기 기대와 직접 비교하지 않기
-- 적용된 강등: 없음
-- LLM 방출 요청(requests.jsonl · source=llm):
-  - `audit` [high]  — 기존 고우선순위 감사에 n=50 관측을 병합한다. 원천 가격·장부 최종일, n 산식, 기존 지연 경보 해소 여부와 mom_top5_ndx의 정상 대기를 검증한다. 거래별 총손익과 비용을 분리해 ≤$10 매수 무료, 매도 SEC/TAF 최소 $0.01, 주간 환전 0.05% 적용 및 중복 차감을 확인한다. 2026-12-04 전체 지표와 감사 결과를 제공하고 중복 요청을 통합한다.
-  - `investigate_divergence` [high] ftlt_hibeta — 오늘 열린 요청과 기존 고베타 조사를 병합한다. z=-3.1254 및 ftlt_hibeta_psq·hibeta_basket·simple_hibeta의 하방 괴리 확대와 buffer_hibeta의 축소를 공통 노출, 전략별 보유, 방어 신호 발생·집행, 비용 전후 손익으로 분해한다. 불리한 노출·레짐을 우선 가설로 검증하되 노이즈와 계산 오류를 배제하지 않고 상관된 전략을 독립 증거로 중복 계산하지 않는다.
-  - `investigate_divergence` [medium] overnight_qqq — 기존 조사를 n=50, 누적수익률 -8.70%, z=1.5969로 병합 갱신한다. 전일 대비 절대손실 확대와 상방 괴리 확대를 구분한다. 백테스트와 기간·수익률 정의·체결 시각·가격·비용·노출 구간을 맞춰 노이즈·비용·시장 노출 기여를 분리하고 구조적 개선 판단은 보류한다.
-- 에이전트 루프 킥: kicked (gui/501/com.tosstrader.agentloop)
+- 상태: **불가(unavailable)** · 모델 `gpt-6-astra` · 시도 1회 · prompt_hash `ec98f8a5a152d286`
+- codex(GPT-6) 호출 불가(미로그인/타임아웃/오프라인 등) — 결정론적 판단이 그대로 유지된다.
+  - 사유: FileNotFoundError: [WinError 2] 지정된 파일을 찾을 수 없습니다
