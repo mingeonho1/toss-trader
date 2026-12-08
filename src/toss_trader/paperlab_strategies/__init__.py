@@ -15,18 +15,22 @@ from typing import Callable, Sequence
 from ..paperlab import Strategy
 from .benchmarks import QqqBH, TqqqBH
 from .btc_proxy import BtcProxyMstrCoin
+from .dualmom_trend_ndx import DualmomTrendNdx
 from .ep_gap_swing import EpGapSwing
 from .ftlt import Ftlt, Ftlt1x, FtltMoc
 from .hibeta_basket import HibetaBasket
 from .hibeta_signal import (BufferHibeta, FtltHibeta, FtltHibetaPsq, HolygrailHibeta,
                             SimpleHibeta)
+from .hi52_mom_ndx import Hi52MomNdx
 from .holy_grail import HolyGrail
 from .hot_rvol_swing import HotRvolSwing
 from .lrr_tqqq import LrrTqqq
 from .lrr_tqqq_sqqq import LrrTqqqSqqq
+from .lowvol_ndx import LowvolNdx
 from .lrs200 import Lrs200Qqq, Lrs200Tqqq
 from .mom_top5_ndx import MomTop5Ndx
 from .nine_sig import NineSig
+from .resid_mom_ndx import ResidMomNdx
 from .overnight import OvernightQqq, OvernightTqqq
 from .rsi2_tqqq import Rsi2Tqqq
 from .simple_rsi_uvxy import SimpleRsiUvxy
@@ -67,7 +71,16 @@ ROSTER_FACTORIES: dict[str, Callable[..., Strategy]] = {
     "holygrail_hibeta": HolygrailHibeta,
     "simple_hibeta": SimpleHibeta,
     "buffer_hibeta": BufferHibeta,
+    # 2026-12-08 단일종목 팩터(NDX-100, 월간·동일비중, 포워드 페이퍼 전용; 기대치는 생존편향 상한).
+    "hi52_mom_ndx": Hi52MomNdx,         # George & Hwang (2004)
+    "resid_mom_ndx": ResidMomNdx,       # Blitz, Huij & Martens (2011)
+    "lowvol_ndx": LowvolNdx,            # Ang et al. (2006) · Baker, Bradley & Wurgler (2011)
+    "dualmom_trend_ndx": DualmomTrendNdx,  # Antonacci (2014) 단일종목 응용
 }
+
+# 러너가 NDX100 ∩ 캐시 유니버스를 주입할 전략들.
+NDX_INJECT = {"mom_top5_ndx", "ep_gap_swing", "hi52_mom_ndx", "resid_mom_ndx", "lowvol_ndx",
+              "dualmom_trend_ndx"}
 
 # 러너가 고베타 후보 유니버스(HIBETA_CANDIDATES ∩ 캐시)를 주입할 전략들.
 HIBETA_INJECT = {"hibeta_basket", "ftlt_hibeta", "ftlt_hibeta_psq", "holygrail_hibeta",
@@ -92,7 +105,7 @@ def build_roster(*, swing_universe: Sequence[str] | None = None,
     for name, factory in ROSTER_FACTORIES.items():
         if name == "hot_rvol_swing":
             roster.append(factory(swing_universe))
-        elif name in ("mom_top5_ndx", "ep_gap_swing"):
+        elif name in NDX_INJECT:
             roster.append(factory(mom_universe))     # 대형주 캐시 유니버스(NDX100 ∩ 캐시)
         elif name in HIBETA_INJECT:
             roster.append(factory(hibeta_universe))  # 고베타 후보(HIBETA_CANDIDATES ∩ 캐시)
