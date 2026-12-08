@@ -10,3 +10,6 @@ dependencies = []
 [tool.toss-trader]
 # 명세 출처 (source of truth)
 openapi = "https://openapi.tossinvest.com/openapi-docs/latest/openapi.json"
+
+[tool.pytest.ini_options]
+markers = ["network: 외부 네트워크(시세·히스토리 다운로드)가 필요한 테스트 — CI 는 -m \"not network\" 로 제외"]
