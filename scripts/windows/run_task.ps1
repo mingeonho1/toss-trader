@@ -10,6 +10,12 @@ $env:PYTHONPATH = Join-Path $Repo 'src'
 $env:PYTHONUTF8 = '1'
 $env:PYTHONIOENCODING = 'utf-8'
 $Py = (Get-Command python).Source
+# 계정 분리: 이 PC 의 gh 기본(active) 계정은 회사 계정이다. toss-trader 작업 프로세스에서만
+# mingeonho1 토큰을 GH_TOKEN 으로 넣어 gh(PR 생성 등)가 개인 계정으로 나가게 한다.
+# git push 는 레포 로컬 credential helper(gh auth token -u mingeonho1)가 같은 계정을 쓴다.
+$tok = & gh auth token -u mingeonho1 2>$null
+if ($LASTEXITCODE -eq 0 -and $tok) { $env:GH_TOKEN = "$tok".Trim() }
+else { Add-Content 'data\gh_account.err.log' "$(Get-Date -Format o) [$Job] gh mingeonho1 토큰 없음 — gh auth login 필요" -Encoding UTF8 }
 
 switch ($Job) {
     'dca' {

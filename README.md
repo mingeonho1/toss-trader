@@ -226,7 +226,7 @@ bash scripts/install_scoreboard.sh --uninstall # 제거
 ```
 **Windows(작업 스케줄러):** 스코어보드·DCA(dry-run, `--auto`)·에이전트 루프 세 작업을 맥 launchd와
 같은 시각(KST)으로 등록한다. 필요한 것: Python 3.11+, Git for Windows(Git Bash), `claude` CLI, `python3`
-명령(Python 폴더에 `python.exe`를 `python3.exe`로 복사), `gh auth login`(mingeonho1, paper-log 푸시용),
+명령(Python 폴더에 `python.exe`를 `python3.exe`로 복사), `gh auth login` 으로 mingeonho1 추가 후 `gh auth switch -u <회사계정>`(기본 계정은 회사 유지 — 래퍼가 toss-trader 작업에만 mingeonho1 토큰을 `GH_TOKEN`으로 주입),
 토스 개발자센터 허용 IP에 이 PC 공인 IP 등록. **맥 launchd와 동시에 켜두지 말 것**(`launchctl bootout`).
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\install_tasks.ps1             # 등록
