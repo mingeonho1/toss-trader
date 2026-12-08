@@ -43,6 +43,7 @@ ALLOW = [
     ("data/loop/decisions.jsonl", "state/loop"),        # 하루 1레코드 판정 이력
     ("data/loop/requests.jsonl", "state/loop"),         # 에이전트 팀 작업요청(머신리더블)
     ("data/loop/llm_judgments.jsonl", "state/loop"),    # LLM 판단 이력(프롬프트 해시·상태·검증·병합)
+    ("data/loop/market_judge_runs.jsonl", "state/loop"),  # 시장 심판 실행 이력(게이트·상태·PR/Slack 상태)
     ("data/intraday_shadow/trades.jsonl", "state/intraday_shadow"),
     ("data/paperlab/*/state.json", "state/paperlab/{parent}"),
     ("data/paperlab/*/trades.jsonl", "state/paperlab/{parent}"),
