@@ -346,5 +346,27 @@ class NoOrderApiTest(unittest.TestCase):
         self.assertIn("read-only", src)
 
 
+class TestResolveCodexBin(unittest.TestCase):
+    """Windows 이관(2026-12-08) 회귀: npm shim(codex.cmd)은 shutil.which 로 절대 경로 해석."""
+
+    def test_uses_which_result_when_mac_bin_absent(self):
+        got = lj.resolve_codex_bin(which=lambda n: r"C:\npm\codex.cmd",
+                                   mac_bin="/nonexistent/codex")
+        self.assertEqual(got, r"C:\npm\codex.cmd")
+
+    def test_missing_returns_none(self):
+        self.assertIsNone(lj.resolve_codex_bin(which=lambda n: None, mac_bin="/nonexistent/codex"))
+
+    def test_runner_reports_missing_without_spawning(self):
+        orig = lj.resolve_codex_bin
+        lj.resolve_codex_bin = lambda **kw: None
+        try:
+            res = lj.default_codex_runner("p", {"type": "object"})
+        finally:
+            lj.resolve_codex_bin = orig
+        self.assertEqual(res["status"], "error")
+        self.assertIn("미설치", res["error"])
+
+
 if __name__ == "__main__":
     unittest.main()
