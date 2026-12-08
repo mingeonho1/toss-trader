@@ -10,3 +10,6 @@ dependencies = []
 [tool.toss-trader]
 # 명세 출처 (source of truth)
 openapi = "https://openapi.tossinvest.com/openapi-docs/latest/openapi.json"
+
+[tool.pytest.ini_options]
+markers = ["network: needs network or local price cache (deselect with -m 'not network')"]
