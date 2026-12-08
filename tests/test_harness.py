@@ -521,3 +521,40 @@ def test_f14_skips_when_out_of_scope(tmp_path):
     _main_repo(tmp_path)
     _paperlab_report(tmp_path, "abc1234@feature")
     assert checks.check_f14_code_version(ctx(tmp_path, scope=set())) == []
+
+
+# ── F12(확장): 시장 심판(Claude 헤드리스) ────────────────────────────────────
+_MJ_CLEAN = ('argv = [b, "-p", p, "--permission-mode", "dontAsk",\n'
+             '        "--allowedTools", "Read", "--disallowedTools", "Bash"]\n')
+
+
+def test_f12_market_judge_clean_passes(tmp_path):
+    write(tmp_path, "scripts/loop/market_judge.py", _MJ_CLEAN)
+    write(tmp_path, ".claude/agents/market-judge.md",
+          "---\nname: market-judge\ntools: Read, Grep, Glob, WebSearch, WebFetch\n"
+          "disallowedTools: Bash, Edit, Write\n---\nbody\n")
+    assert checks.check_f12_market_judge_safety(ctx(tmp_path)) == []
+
+
+def test_f12_market_judge_blocks_bypass_and_orders(tmp_path):
+    write(tmp_path, "scripts/loop/market_judge.py",
+          _MJ_CLEAN + '"--dangerously-skip-permissions"\nclient.create_order()\n')
+    f = checks.check_f12_market_judge_safety(ctx(tmp_path))
+    assert any(x.code == "F12" and "create_order" in x.message for x in f)
+
+
+def test_f12_market_judge_blocks_missing_dontask(tmp_path):
+    write(tmp_path, "scripts/loop/market_judge.py", 'argv = [b, "-p", p]\n')
+    f = checks.check_f12_market_judge_safety(ctx(tmp_path))
+    assert any(x.code == "F12" and "dontAsk" in x.message for x in f)
+
+
+def test_f12_market_judge_agent_blocks_write_tools(tmp_path):
+    write(tmp_path, ".claude/agents/market-judge.md",
+          "---\nname: market-judge\ntools: Read, Bash, Write\n---\nbody\n")
+    f = checks.check_f12_market_judge_safety(ctx(tmp_path))
+    assert any(x.code == "F12" and "Bash" in x.message for x in f)
+
+
+def test_f12_market_judge_real_files_clean():
+    assert checks.check_f12_market_judge_safety(ctx(Path(__file__).resolve().parent.parent)) == []

@@ -484,8 +484,32 @@ def append_llm_requests(path: Path, session_date: str,
 
 
 # ── 긴급 킥(agentloop launchd 잡; 로드돼 있을 때만·ET 날짜당 1회) ──────────────
+WINDOWS_AGENTLOOP_TASK = "TossTrader-AgentLoop"   # scripts/windows/install_tasks.ps1 의 작업 이름
+
+
+def _windows_kicker(task: str = WINDOWS_AGENTLOOP_TASK) -> dict[str, str]:
+    """작업 스케줄러 즉시 실행(schtasks /Run). 작업이 없으면 no-op(에러 아님)."""
+    try:
+        chk = subprocess.run(["schtasks", "/Query", "/TN", task],
+                             capture_output=True, text=True, timeout=15)
+    except (OSError, subprocess.SubprocessError) as e:
+        return {"status": "error", "detail": f"query 실패: {type(e).__name__}: {e}"}
+    if chk.returncode != 0:
+        return {"status": "not_loaded", "detail": "agentloop 작업 미등록 — 킥 생략"}
+    try:
+        r = subprocess.run(["schtasks", "/Run", "/TN", task],
+                           capture_output=True, text=True, timeout=15)
+    except (OSError, subprocess.SubprocessError) as e:
+        return {"status": "error", "detail": f"schtasks /Run 실패: {type(e).__name__}: {e}"}
+    if r.returncode != 0:
+        return {"status": "error", "detail": (r.stderr or "").strip()[-150:] or f"rc={r.returncode}"}
+    return {"status": "kicked", "detail": task}
+
+
 def default_kicker(label: str) -> dict[str, str]:
-    """launchctl kickstart. 잡이 로드돼 있지 않으면 no-op(에러 아님)."""
+    """launchctl kickstart(윈도우는 작업 스케줄러). 잡이 로드돼 있지 않으면 no-op(에러 아님)."""
+    if os.name == "nt":
+        return _windows_kicker()
     target = f"gui/{os.getuid()}/{label}"
     try:
         chk = subprocess.run(["launchctl", "print", target],

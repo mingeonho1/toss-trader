@@ -181,6 +181,7 @@ def test_effective_sample():
     assert es["design_span_years"] == 14
 
 
+@pytest.mark.network  # 히스토리 캐시가 없으면 외부에서 받아온다(CI 타임아웃 원인)
 def test_corrected_panel_matches_c5a_except_qld():
     """정정 패널은 c5a 합성패널과 QQQ/σ/추세/현금 동일, QLD 만 다름(≤)."""
     cp = c6a.build_corrected_panel()

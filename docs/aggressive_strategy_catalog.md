@@ -708,6 +708,23 @@
   ```
 - **데이터:** 월봉 SPY/SCZ(2007)/TLT/TIP. 공개 2018-05 → 2018-06~ OOS 8년.
 
+### G7. NDX-100 단일종목 팩터 4종 (2026-12-08 페이퍼 편입 · 포워드 전용, 주문 없음)
+
+공통: 유니버스 = 현재 NDX-100 근사(`_universes.NDX_100`) ∩ 캐시, QQQ 기준 매월 첫 거래일 신호 → 익일 종가
+체결, 동일비중, 토스 수수료, 파라미터 동결. 레포에 PIT 나스닥100 멤버십이 없어(data/pit 는 S&P500 전용)
+**백테스트 기대치는 생존편향 상한(UPPER BOUND)**. 기대치: `docs/loop/backtest_expectations.json`
+(백필 2021-01~2026-12, 1489세션, QQQ B&H CAGR 13.7%·MDD −35.1%).
+
+| 전략 | 출처 | 규칙 | BT CAGR | 연변동 | MDD | 초과(로그, 연) vs QQQ |
+|---|---|---|---|---|---|---|
+| `hi52_mom_ndx` | George & Hwang (2004, JF) | 종가/252일 최고종가 상위 10 | 15.4% | 20.0% | −17.7% | +1.5% |
+| `resid_mom_ndx` | Blitz, Huij & Martens (2011, JEF) | QQQ 1팩터 잔차(r−β·r_QQQ) 252d(최근 21d 제외) sum/std 상위 10 | 26.0% | 27.0% | −29.8% | +10.3% |
+| `lowvol_ndx` | Ang et al. (2006, JF); Baker, Bradley & Wurgler (2011, FAJ) | 126d 실현변동성 최저 10 | 7.3% | 13.1% | −13.9% | −5.8% |
+| `dualmom_trend_ndx` | Antonacci (2014) 단일종목 응용 | QQQ>200SMA 이면 126d 수익 상위 5, 아니면 현금 | 26.7% | 38.4% | −39.0% | +10.8% |
+
+상세 근거·실패 모드(모멘텀 크래시·혼잡·생존편향)는 각 모듈 docstring(`src/toss_trader/paperlab_strategies/`).
+
+
 ---
 
 ## 9. 데이터 가용성 (상장일 · 구조 변경)

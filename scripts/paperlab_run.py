@@ -476,7 +476,8 @@ def run_forward(args: argparse.Namespace) -> int:
         lab = PaperLab(strat)
         state = None if args.reset else load_state(PAPERLAB_DIR, strat.name)
         if state is None:
-            state = lab.fresh_state(START_DATE)
+            # 늦게 편입된 전략은 편입일부터 포워드(과거 소급 페이퍼 금지 → WARMUP 부터).
+            state = lab.fresh_state(getattr(strat, "paper_start", None) or START_DATE)
         state = lab.run(state, master, by_date)
         save_state(PAPERLAB_DIR, strat.name, state)
         summaries.append(lab.summarize(state))

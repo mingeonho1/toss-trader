@@ -100,7 +100,8 @@ if [ "$MODE" = "printcmd" ]; then
 fi
 
 # ── 워크트리 가드: 메인 작업복사본에서는 절대 돌지 않는다 ─────────────────────
-norm(){ if [ -d "$1" ]; then ( cd "$1" && pwd -P ); else printf '%s' "${1%/}"; fi; }
+# Git Bash(윈도우)는 pwd -W 로 git 과 같은 C:/... 표기를 얻는다. 맥/리눅스는 pwd -P.
+norm(){ if [ -d "$1" ]; then ( cd "$1" && { pwd -W 2>/dev/null || pwd -P; } ); else printf '%s' "${1%/}"; fi; }
 MAIN_N="$(norm "$MAIN")"
 WT_N="$(norm "$WORKTREE")"
 if [ "$WT_N" = "$MAIN_N" ]; then
@@ -139,7 +140,8 @@ setup_worktree(){
     git -C "$MAIN" worktree add -q -B "$BRANCH" "$WORKTREE" "$BASE_REF"
   fi
   rm -f "$WORKTREE/.env"                              # 비밀은 워크트리에 두지 않는다
-  [ -e "$WORKTREE/.venv" ] || ln -s "$VENV_DIR" "$WORKTREE/.venv"   # venv 재사용(비밀 아님)
+  # venv 재사용(비밀 아님). 윈도우처럼 venv 없이 시스템 python 을 쓰는 곳에선 건너뛴다.
+  [ -e "$WORKTREE/.venv" ] || [ ! -e "$VENV_DIR" ] || ln -s "$VENV_DIR" "$WORKTREE/.venv"
 }
 
 verify_claude_flags(){

@@ -7,7 +7,7 @@ toss-trader는 두 개의 루프로 돈다. **매일 도는 결정론적 판단 
  [매일 06:25 KST · launchd · 주문 없음]                 [에이전트 팀 · /loop-cycle]
  daily_scoreboard.py                                    paper-analyst ─ 관측·분류
    ├ refresh_closes (키 없는 종가)                         │
-   ├ paperlab (27개 전략 포워드 페이퍼)                    ├ scout ─ 새 기법·뉴스·규제 → 후보 카드
+   ├ paperlab (31개 전략 포워드 페이퍼)                    ├ scout ─ 새 기법·뉴스·규제 → 후보 카드
    ├ daily_decision ─ 사전등록 상태기계 ──┐                 ├ experimenter ─ 사전등록 실험
    │   (WARMUP→EVALUATING→CANDIDATE      │                 ├ auditor ─ 반박 시도 → 재실험 요청
    │    →LIVE_READY / DEMOTED→RETIRED)   │ requests.jsonl  ├ risk-officer ─ 주문경로·규제·비밀
@@ -97,3 +97,16 @@ bash scripts/install_agentloop.sh --uninstall # 제거(중지)
   `launchctl kickstart` 로 1회 발화(ET 날짜당 1회, `data/loop/kick_state.json`).
 - **안전 검사**: 하네스 F12 가 `llm_judge.py` 에 주문/실행 토큰이 없고 codex 가 read-only 인지 정적 스캔.
 - 규칙 전문·제약: `docs/loop/decision_rules.md` 부록 B(2026-09-29).
+
+## 6. 시장 심판 (market_judge · Claude 전문가, 게이트 통과 날만)
+- 위치: `scripts/loop/market_judge.py`, 에이전트 정의 `.claude/agents/market-judge.md`. scoreboard 에서 `llm_judge` **뒤** 단계.
+- 결정론 게이트(LLM 없음): 상태 전이 · 새 고우선 요청(직전 세션에 없던 type+strategy) · GPT 판사 강등/stance·추천 변경 ·
+  실계좌 추천 변경 · |z|≥2.0 신규 교차 또는 |Δz|≥0.75 · dd_ratio 신규 ≥1.0 · QQQ/SPY 종가 |수익률|≥2%.
+  트리거가 없으면 `data/loop/market_judge_runs.jsonl` 에 skip 만 남기고 알림 없음.
+- 통과 시 번들(`data/loop/market_judge/<date>/bundle.md`) → `claude -p`(Opus, `--permission-mode dontAsk`, 읽기·웹 도구만,
+  `--json-schema` 구조화 출력) → 도메인 검증(출처 URL·발행일, 내부 근거 파일, strong=독립 출처 2+, 주문 권고 금지; 최대 2회) →
+  `reports/judge/<date>.md`(고정 템플릿) → `judge/<date>` draft PR(병합 안 함) → Slack 봇 DM(`SLACK_BOT_TOKEN`·`SLACK_USER_ID`).
+- 플래그: `--offline`(게이트만) · `--force`(게이트 무시) · `--dry-run`(LLM+리포트, PR/Slack 없음).
+  입력 루트 오버라이드(읽기 전용): `MARKET_JUDGE_INPUT_ROOT`.
+- 참고: `claude -p --agent` 는 `--json-schema` 출력을 잃어(2026-12-08 확인) 에이전트 본문을 `--append-system-prompt-file` 로 넘긴다.
+- 안전: 주문 API·실행 플래그·권한 우회 없음 — 하네스 F12 가 모듈과 에이전트 파일(쓰기/셸 도구 금지)을 정적 검사한다.
