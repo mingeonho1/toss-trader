@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ISA 적립 규칙 백테스트</title>
+<meta name="claude:search" content="원화 기준 ISA 월 적립 백테스트 보고서. 매달 전액 매수(DCA)와 하락 시 추가매수 규칙 16가지를 1999~2026년 S&P500 70%·나스닥100 30% 데이터로 비교하고, 실제 국내 상장 ETF 가격으로 검증한다. 신문 그래픽 데스크 스타일의 표와 막대 차트로 구성된 리서치 메모.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 신문 그래픽 데스크의 차분한 리서치 메모, 결론 먼저
+   IDEA: 주간지 리더 페이지 — 빨간 탭, 전폭 헤드라인, 규칙선으로 나뉜 패널
+   PICTURE: 규칙별 '5년 구간 DCA 대비 중앙값' 가로 막대 — 0선 주변에 몰린 상위권과 크게 밀린 하락 매수
+   COLOUR and TYPE: 흰 바탕·잉크 #121212·빨강 #e3120b·슬레이트 #2e6f8e, Source Serif 4 + Inter
+   LAYOUT: 헤드라인 → 핵심 수치 4개 → 막대 → 섹션별 표, 한 줄 목차 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e9eef1);--mut:light-dark(#5b6670,#9aa8b2);--red:#e3120b;--sl:light-dark(#2e6f8e,#6fb0cf);--pan:light-dark(#e3ecf0,#18252c);--rule:light-dark(#d5dde2,#2a3a43)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:600;font-size:13px;padding:4px 10px;margin-bottom:14px}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.6vw,48px);max-width:24ch}
+h2{font-size:clamp(24px,3vw,32px);margin:0 0 12px}
+h3{font-size:17px;margin:22px 0 8px}
+.lede{font-size:17px;max-width:68ch;margin:16px 0 0}
+.mut{color:var(--mut);font-size:14px}
+nav.scroll{display:flex;gap:18px;border-block:1px solid var(--rule);padding:10px max(5vw,16px);font-size:14px;white-space:nowrap;background:var(--bg)}
+nav a{color:var(--sl);text-decoration:none}nav a:hover{text-decoration:underline}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:2}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0;border-top:2px solid var(--ink);margin-top:26px}
+.kpi{padding:14px 16px 16px 0;border-bottom:1px solid var(--rule)}
+.kpi b{display:block;font-family:"Source Serif 4",serif;font-size:clamp(26px,3vw,34px);font-weight:600;white-space:nowrap}
+.kpi span{font-size:14px;color:var(--mut)}
+section{border-top:1px solid var(--rule)}
+.bars{margin-top:14px}
+.br{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 5.5em;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.br .tr{position:relative;height:16px}
+.br .z{position:absolute;top:-4px;bottom:-4px;width:1px;background:var(--ink)}
+.br .b{position:absolute;top:0;height:16px}
+.br .v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.br.top .n{font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:10px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{font-weight:600;border-bottom:2px solid var(--ink)}
+td.r,th.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.hl td{background:var(--pan)}
+.panel{background:var(--pan);padding:16px 18px;margin-top:14px}
+.panel p{margin:6px 0}
+ul{padding-left:1.2em}li{margin:4px 0}
+pre,.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+@media(max-width:600px){.br{grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.6em;font-size:13px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header class="band">
+  <span class="tab">ISA 적립 백테스트</span>
+  <h1>27년 데이터에서 하락 추가매수 규칙은 매달 그대로 사는 것을 의미 있게 이기지 못했습니다</h1>
+  <p class="lede">S&amp;P500 70% · 나스닥100 30%, 월 25만 원 적립(원화, 환노출), 1999년 7월 ~ 2026년 12월. 규칙 16개를 결과를 보기 전에 고정해 두고 비교했습니다. 상위권은 매달 전액 매수(DCA)와 ±0.1% 안에서 비겼고, 현금을 오래 들고 기다리는 규칙일수록 크게 뒤졌습니다.</p>
+  <div class="kpis">
+    <div class="kpi"><b>13.05%</b><span>DCA 연 수익률(XIRR, 세전)</span></div>
+    <div class="kpi"><b>±0.1%</b><span>1~2위 규칙과 DCA의 차이(최종 자산)</span></div>
+    <div class="kpi"><b>−17.5%</b><span>하락 때만 매수(−10/−20%)의 5년 구간 중앙값</span></div>
+    <div class="kpi"><b>0.5%/년</b><span>대용 데이터와 실제 TIGER S&amp;P500의 누적 차이</span></div>
+  </div>
+</header>
+<nav class="scroll">
+  <a href="#rank">종합 순위</a><a href="#rules">규칙</a><a href="#wait">대기 기간</a><a href="#crisis">위기 구간</a><a href="#etf">실제 ETF 검증</a><a href="#sens">민감도</a><a href="#data">데이터·가정</a><a href="#care">주의</a>
+</nav>
+
+<section class="band" id="rank">
+  <h2>종합 순위: 상위권은 사실상 DCA와 같습니다</h2>
+  <p>막대는 5년 단위 구간(270개)에서 DCA 대비 최종 자산 차이의 중앙값입니다. 0선 오른쪽이면 DCA보다 나았다는 뜻인데, 0을 넘은 규칙은 없었습니다.</p>
+  <div class="bars" id="bars"></div>
+  <p class="mut">순위 기준(사전 고정, 순서대로 비교·허용오차 안이면 다음 기준): ① 5년 구간 중앙값 ② 3년 구간 승률 ③ 5년 구간 하위 5% ④ 전체 기간 XIRR ⑤ 최대 낙폭.</p>
+  <div class="scroll"><table class="stack" id="rankT"><thead><tr><th>순위</th><th>규칙</th><th class="r">5년 중앙값</th><th class="r">3년 승률</th><th class="r">5년 하위 5%</th><th class="r">XIRR</th><th class="r">최대 낙폭</th><th class="r">최악 5년 구간(시작월)</th></tr></thead><tbody></tbody></table></div>
+  <div class="panel">
+    <p><b>읽는 법.</b> 1·2위(혼합형, 최대 2개월 대기)는 3년 구간의 34%에서 DCA를 이겼습니다. 다만 중앙값은 −0.03~−0.05%로 DCA보다 아주 조금 낮았어요. 순위가 DCA보다 위인 건 ①이 허용오차 안이라 ② 승률로 넘어갔기 때문입니다. DCA는 자기 자신을 이길 수 없어 승률이 0%로 계산됩니다. 그러니 DCA를 이겼다는 증거로 보면 안 됩니다.</p>
+    <p><b>최대 대기 1개월 규칙</b>은 매달 남은 현금을 전부 사게 되므로 DCA와 완전히 같은 결과가 나왔습니다.</p>
+  </div>
+</section>
+
+<section class="band" id="rules">
+  <h2>비교한 규칙</h2>
+  <p>공통: 매월 첫 거래일 입금, 70/30 비율 매수, 매년 1월 비중이 ±5%p 넘게 벗어나면 리밸런싱. 하락 신호는 S&amp;P500 원화 가격의 1년(252거래일) 고점 대비 낙폭이고, 단계마다 하락 에피소드당 한 번 발동하며 새 고점이 나오면 다시 준비됩니다.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>규칙</th><th>매달 즉시 매수</th><th>하락 시 투입</th><th>최대 대기</th></tr></thead><tbody>
+    <tr><td>매달 전액 매수(DCA)</td><td>100%</td><td>—</td><td>—</td></tr>
+    <tr><td>하락 때만 −5/−10%</td><td>0% (전액 현금 대기)</td><td>−5% → 현금의 30%, −10% → 40%</td><td>없음</td></tr>
+    <tr><td>하락 때만 −10/−20%</td><td>0%</td><td>−10% → 30%, −20% → 40%</td><td>없음</td></tr>
+    <tr><td>하락 때만 + 12개월</td><td>0%</td><td>−5% → 30%, −10% → 40%</td><td>12개월</td></tr>
+    <tr><td>혼합 70% · 85%</td><td>70% 또는 85%</td><td>−5% → 30%, −10% → 40%</td><td>6개월</td></tr>
+    <tr><td>변동성 기준 85%</td><td>85%</td><td>평소 변동폭의 1.5배 → 30%, 3배 → 40%</td><td>6개월</td></tr>
+    <tr><td>위 3종의 짧은 대기판(2차)</td><td>0% / 70% / 85%</td><td>−5% → 30%, −10% → 40%</td><td>1·2·3개월</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="band" id="wait">
+  <h2>대기 기간: 짧을수록 DCA에 가까워지고, 3개월부터 손해가 커집니다</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>규칙</th><th class="r">최대 대기</th><th class="r">전체 기간 DCA 대비</th><th class="r">3년 승률</th><th class="r">5년 중앙값</th><th class="r">5년 하위 5%</th><th class="r">평균 현금 비중</th></tr></thead><tbody id="waitT"></tbody></table></div>
+  <p class="mut">2차 변형(1~3개월)은 결과를 보기 전에 추가했습니다. 6·12개월은 1차 규칙입니다.</p>
+</section>
+
+<section class="band" id="crisis">
+  <h2>위기 구간: 하락 매수는 하락장 안에서만 조금 앞섰습니다</h2>
+  <p>각 구간 시작부터 끝까지 같은 조건으로 돌렸을 때 DCA 대비 최종 자산 차이입니다.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>규칙</th><th class="r">닷컴 2000–02</th><th class="r">금융위기 2007–09</th><th class="r">코로나 2020</th><th class="r">긴축 2022</th></tr></thead><tbody id="crT"></tbody></table></div>
+  <p>2개월 대기 규칙은 네 하락장 모두에서 +0.05~+2.2% 앞섰습니다(3개월 대기는 금융위기·코로나에서 오히려 뒤졌습니다). 하지만 하락장은 드물고, 그 사이 상승장에서 현금이 쉬며 잃은 몫이 더 컸습니다.</p>
+</section>
+
+<section class="band" id="etf">
+  <h2>실제 국내 ETF 검증: 대용 데이터는 장기 결과를 믿을 만큼 잘 따라갔습니다</h2>
+  <p>1999년부터의 결과는 미국 ETF 총수익에 원/달러 환율을 곱한 대용 가격으로 계산했습니다. 실제 국내 상장 ETF와 비교했어요.</p>
+  <div class="scroll"><table><thead><tr><th>ETF</th><th>구간</th><th class="r">주간 상관</th><th class="r">주간 추적오차</th><th class="r">누적 차이</th><th class="r">연환산</th></tr></thead><tbody>
+    <tr><td>TIGER 미국S&amp;P500 (360750)</td><td>2020-08 ~</td><td class="r">0.91</td><td class="r">6.2%</td><td class="r">−3.1%</td><td class="r">−0.49%</td></tr>
+    <tr><td>TIGER 미국나스닥100 (133690)</td><td>2010-10 ~</td><td class="r">0.95</td><td class="r">6.0%</td><td class="r">−8.5%</td><td class="r">−0.55%</td></tr>
+    <tr><td>KODEX 미국S&amp;P500 (379800)</td><td>2021-04 ~</td><td class="r">0.91</td><td class="r">6.3%</td><td class="r">−1.5%</td><td class="r">−0.27%</td></tr>
+    <tr><td>KODEX 미국나스닥100 (379810)</td><td>2021-04 ~</td><td class="r">0.93</td><td class="r">7.3%</td><td class="r">−0.7%</td><td class="r">−0.12%</td></tr>
+  </tbody></table></div>
+  <p>일간으로는 차이가 크게 보이지만(상관 0.70~0.74), 한국 종가(15:30)와 미국 종가·환율의 시각 차이에서 오는 잡음이 대부분입니다. 주 단위로 보면 상관이 0.91~0.95로 올라갑니다.</p>
+  <h3>실제 TIGER 70/30 가격으로 다시 돌린 결과(2020-12 ~ 2026-12, 73회 입금)</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>규칙</th><th class="r">실제: DCA 대비</th><th class="r">실제 XIRR</th><th class="r">실제 순위</th><th class="r">같은 기간 대용 순위</th></tr></thead><tbody>
+    <tr class="hl"><td>혼합 70% · 2개월</td><td class="r">−0.07%</td><td class="r">14.87%</td><td class="r">1</td><td class="r">6</td></tr>
+    <tr class="hl"><td>혼합 85% · 2개월</td><td class="r">−0.04%</td><td class="r">14.88%</td><td class="r">2</td><td class="r">5</td></tr>
+    <tr><td>매달 전액 매수(DCA)</td><td class="r">0.00%</td><td class="r">14.89%</td><td class="r">3</td><td class="r">1</td></tr>
+    <tr><td>혼합 85% · 6개월</td><td class="r">−0.39%</td><td class="r">14.76%</td><td class="r">9</td><td class="r">10</td></tr>
+    <tr><td>하락 때만 + 12개월</td><td class="r">−8.65%</td><td class="r">11.88%</td><td class="r">14</td><td class="r">14</td></tr>
+    <tr><td>하락 때만 −5/−10%</td><td class="r">−19.40%</td><td class="r">7.72%</td><td class="r">15</td><td class="r">15</td></tr>
+    <tr><td>하락 때만 −10/−20%</td><td class="r">−30.12%</td><td class="r">2.99%</td><td class="r">16</td><td class="r">16</td></tr>
+  </tbody></table></div>
+  <p>실제 가격과 대용 가격의 순위 상관은 최종 자산 기준 0.96, 사전 기준 순위 0.89였습니다. 상위 6개는 같은 묶음이고 순서만 바뀌었어요. 이 기간에도 DCA보다 최종 자산이 많았던 규칙은 없었습니다.</p>
+</section>
+
+<section class="band" id="sens">
+  <h2>민감도: 현금에 이자를 붙여도 결론은 같았습니다</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>규칙</th><th class="r">기본</th><th class="r">현금 이자 2.5%</th><th class="r">수수료 0.1%</th><th class="r">보수 0.5%</th></tr></thead><tbody>
+    <tr><td>하락 때만 −5/−10%</td><td class="r">−6.5%</td><td class="r">−3.0%</td><td class="r">−6.5%</td><td class="r">−5.6%</td></tr>
+    <tr><td>하락 때만 −10/−20%</td><td class="r">−18.4%</td><td class="r">−11.8%</td><td class="r">−18.4%</td><td class="r">−18.4%</td></tr>
+    <tr><td>하락 때만 + 12개월</td><td class="r">−4.7%</td><td class="r">−2.9%</td><td class="r">−4.7%</td><td class="r">−4.1%</td></tr>
+    <tr><td>혼합 85% · 6개월</td><td class="r">−0.1%</td><td class="r">0.0%</td><td class="r">−0.1%</td><td class="r">−0.1%</td></tr>
+    <tr><td>혼합 70% · 2개월</td><td class="r">+0.1%</td><td class="r">+0.1%</td><td class="r">+0.1%</td><td class="r">+0.1%</td></tr>
+  </tbody></table></div>
+  <p class="mut">수치는 전체 기간 세전 최종 자산의 DCA 대비 차이입니다.</p>
+</section>
+
+<section class="band" id="data">
+  <h2>데이터와 가정</h2>
+  <ul>
+    <li>가격: SPY·QQQ 수정종가(배당 재투자), 1999-03-10 ~ 2026-12-07. 미국 ETF 보수를 되돌린 뒤 국내 ETF 보수 0.07%/년(가정)을 차감했습니다.</li>
+    <li>환율: FRED DEXKOUS(~2026-09-18) + Yahoo KRW=X(이후 57일) 이어붙임. 겹치는 구간 비율 1.0012.</li>
+    <li>수수료 매매 금액의 0.015%(가정). 월 25만 원 기준이며 세전 결과는 납입액에 정비례합니다(20만 원이면 0.8배, 30만 원이면 1.2배).</li>
+    <li>ISA 세금: 해지 시 일괄, 이익 중 200만 원 초과분 9.9%(일반형). 서민형·납입 한도·만기 연장은 반영하지 않았습니다. DCA 최종 자산은 세전 6억 8,790만 원, 세후 6억 2,816만 원(납입 8,250만 원)입니다.</li>
+    <li>실제 ETF 4종은 Yahoo 수정종가(분배금 재투자)를 썼고, 분배금에 붙는 세금은 반영되지 않았을 수 있습니다.</li>
+  </ul>
+</section>
+
+<section class="band" id="care">
+  <h2>해석할 때 주의할 점</h2>
+  <ul>
+    <li>미국 대형주가 크게 오른 한 시기의 표본입니다. 긴 횡보장(1970년대 같은)에서는 하락 매수가 유리했다는 연구도 있습니다.</li>
+    <li>5년 구간들은 서로 많이 겹치므로 승률을 독립된 시행 횟수로 읽으면 안 됩니다.</li>
+    <li>순위는 어떤 기준을 먼저 보느냐에 따라 달라집니다. 상위권 차이(±0.1%)는 수수료나 환율 시각 같은 작은 가정만 바뀌어도 뒤집힐 수 있는 크기입니다.</li>
+    <li>투자 자문이 아니고 미래 수익을 보장하지 않습니다. 어떤 규칙을 쓸지는 직접 판단하세요.</li>
+  </ul>
+  <p class="mut">관련 연구: Of Dollars and Data, “Even God Couldn’t Beat Dollar-Cost Averaging”(2019) · Estrada, “Buy the Dip?”(IESE, 2026). 코드: toss-trader <code>scripts/isa_dca_backtest.py</code>.</p>
+</section>
+
+<script>
+{
+const R=[
+ ["혼합 70% · 2개월",-0.05,34,-0.32,13.05,33.1,"−0.47% (2021-01)"],
+ ["혼합 85% · 2개월",-0.03,34,-0.16,13.05,33.2,"−0.23% (2021-01)"],
+ ["매달 전액 매수(DCA)",0,0,0,13.05,33.3,"—"],
+ ["하락 때만 · 1개월",0,0,0,13.05,33.3,"0.00%"],
+ ["혼합 70% · 1개월",0,0,0,13.05,33.3,"0.00%"],
+ ["혼합 85% · 1개월",0,0,0,13.05,33.3,"0.00%"],
+ ["하락 때만 · 2개월",-0.17,34,-1.08,13.06,32.6,"−1.56% (2021-01)"],
+ ["혼합 85% · 3개월",-0.21,11,-0.32,13.04,33.0,"−0.44% (2020-03)"],
+ ["혼합 85% · 6개월",-0.47,19,-0.99,13.04,32.5,"−1.18% (2020-03)"],
+ ["변동성 기준 85% · 6개월",-0.50,16,-0.84,13.04,32.5,"−1.00% (2020-03)"],
+ ["혼합 70% · 3개월",-0.43,11,-0.64,13.04,32.7,"−0.89% (2020-03)"],
+ ["혼합 70% · 6개월",-0.94,19,-1.97,13.04,31.7,"−2.35% (2020-03)"],
+ ["하락 때만 · 3개월",-1.42,11,-2.13,13.01,31.3,"−2.95% (2020-03)"],
+ ["하락 때만 + 12개월",-9.88,15,-15.10,12.78,28.6,"−16.83% (2021-07)"],
+ ["하락 때만 −5/−10%",-9.97,10,-15.56,12.68,27.2,"−17.82% (2020-02)"],
+ ["하락 때만 −10/−20%",-17.54,12,-27.66,11.91,25.5,"−32.85% (2021-07)"]];
+const f=(x,d=2)=>(x>0?"+":x<0?"−":"")+Math.abs(x).toFixed(d)+"%";
+const lo=-18;
+document.getElementById("bars").innerHTML=R.map((r,i)=>{
+  const w=Math.abs(r[1])/(-lo)*100, z=100;
+  const col=r[0].startsWith("매달")?"var(--red)":(r[1]<-1?"var(--mut)":"var(--sl)");
+  return `<div class="br${i<3?" top":""}"><span class="n">${r[0]}</span><span class="tr"><span class="b" style="right:${100-z}%;width:${Math.max(w,0.6)}%;background:${col}"></span><span class="z" style="left:${z}%"></span></span><span class="v">${f(r[1])}</span></div>`}).join("");
+document.querySelector("#rankT tbody").innerHTML=R.map((r,i)=>`<tr${r[0].startsWith("매달")?' class="hl"':''}><td>${i+1}</td><td>${r[0]}</td><td class="r">${f(r[1])}</td><td class="r">${r[0].startsWith("매달")?"—":r[2]+"%"}</td><td class="r">${f(r[3])}</td><td class="r">${r[4].toFixed(2)}%</td><td class="r">${r[5].toFixed(1)}%</td><td class="r">${r[6]}</td></tr>`).join("");
+const W=[
+ ["하락 때만",1,0,0,0,0,0],["하락 때만",2,0.18,34,-0.17,-1.08,1.1],["하락 때만",3,-0.80,11,-1.42,-2.13,2.4],["하락 때만",12,-4.7,15,-9.88,-15.10,9.9],
+ ["혼합 70%",1,0,0,0,0,0],["혼합 70%",2,0.05,34,-0.05,-0.32,0.3],["혼합 70%",3,-0.24,11,-0.43,-0.64,0.7],["혼합 70%",6,-0.2,19,-0.94,-1.97,1.6],
+ ["혼합 85%",1,0,0,0,0,0],["혼합 85%",2,0.03,34,-0.03,-0.16,0.2],["혼합 85%",3,-0.12,11,-0.21,-0.32,0.4],["혼합 85%",6,-0.1,19,-0.47,-0.99,0.8]];
+document.getElementById("waitT").innerHTML=W.map(r=>`<tr${r[1]===2?' class="hl"':''}><td>${r[0]}</td><td class="r">${r[1]}개월</td><td class="r">${f(r[2])}</td><td class="r">${r[3]}%</td><td class="r">${f(r[4])}</td><td class="r">${f(r[5])}</td><td class="r">${r[6].toFixed(1)}%</td></tr>`).join("");
+const C=[["하락 때만 · 2개월",2.24,0.49,1.21,0.32],["하락 때만 · 3개월",1.97,-0.25,-1.85,0.86],["혼합 70% · 2개월",0.67,0.15,0.36,0.10],["혼합 85% · 2개월",0.34,0.07,0.18,0.05]];
+document.getElementById("crT").innerHTML=C.map(r=>`<tr><td>${r[0]}</td>${r.slice(1).map(v=>`<td class="r">${f(v)}</td>`).join("")}</tr>`).join("");
+}
+</script>
+</body>
+</html>
