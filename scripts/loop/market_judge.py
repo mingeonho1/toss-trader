@@ -204,7 +204,7 @@ def build_bundle(*, session_date: str, triggers: Sequence[Mapping[str, Any]],
                  requests_rows: Sequence[Mapping[str, Any]],
                  judgments_rows: Sequence[Mapping[str, Any]],
                  closes: Mapping[str, Sequence[tuple[str, float]]],
-                 root: Path = INPUT_ROOT) -> tuple[str, list[str]]:
+                 root: Path = INPUT_ROOT, forced: bool = False) -> tuple[str, list[str]]:
     """(bundle markdown, sources). sources = internal_evidence 가 참조할 수 있는 상대경로."""
     sessions = [str(r.get("session_date")) for r in decisions_rows[-2:]]
     sections: list[tuple[str, str]] = []
@@ -237,6 +237,8 @@ def build_bundle(*, session_date: str, triggers: Sequence[Mapping[str, Any]],
          "## GATE TRIGGERS", "| code | detail | data |", "|---|---|---|"]
     for t in triggers:
         L.append(f"| {t['code']} | {t['detail']} | `{json.dumps(t.get('data', {}), ensure_ascii=False)}` |")
+    if forced and not triggers:
+        L.append("| FORCED | 게이트 조건 없음 — 사용자가 --force 로 수동 실행(테스트). 트리거 부재는 이상이 아님 | `{}` |")
     L += ["", "## SOURCES (internal_evidence.source_file 허용값)"] + [f"- {s}" for s in sources] + [""]
     for rel, text in sections:
         L += [f"### source: {rel}", "````", text.rstrip(), "````", ""]
@@ -384,7 +386,11 @@ def default_claude_runner(prompt: str, schema: Mapping[str, Any], *,
         return {"status": "error", "error": "claude 바이너리 없음(CLAUDE_BIN/PATH)"}
     argv = build_claude_argv(binary, prompt, schema, system_prompt_file)
     env = dict(os.environ)
-    env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + env.get("PATH", "/usr/bin:/bin")
+    # 구독(OAuth) 로그인만 쓴다 — API 키가 환경에 있어도 넘기지 않아 API 과금 경로를 막는다.
+    for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"):
+        env.pop(k, None)
+    if os.name != "nt":
+        env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + env.get("PATH", "/usr/bin:/bin")
     try:
         proc = subprocess.run(argv, cwd=str(ROOT), capture_output=True, text=True,
                               timeout=timeout, env=env)
@@ -438,6 +444,8 @@ def render_report(rec: Mapping[str, Any]) -> str:
     L += ["| 코드 | 내용 | 수치 |", "|---|---|---|"]
     L += [f"| {t['code']} | {_cell(t['detail'])} | {_cell(_trigger_value(t))} |"
           for t in rec.get("triggers") or []]
+    if rec.get("forced") and not rec.get("triggers"):
+        L.append("| FORCED | 게이트 조건 없음 — 수동 실행(--force) | - |")
     L += ["", REPORT_SECTIONS[1], ""]
     if status != "accepted":
         L.append("- 검증 위반:")
@@ -488,7 +496,11 @@ GIT_AUTHOR = ("mingeonho1", "102270909+mingeonho1@users.noreply.github.com")
 
 def _sh(argv: Sequence[str], cwd: Path, timeout: float = 120.0) -> subprocess.CompletedProcess:
     env = dict(os.environ)
-    env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + env.get("PATH", "/usr/bin:/bin")
+    # 구독(OAuth) 로그인만 쓴다 — API 키가 환경에 있어도 넘기지 않아 API 과금 경로를 막는다.
+    for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"):
+        env.pop(k, None)
+    if os.name != "nt":
+        env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + env.get("PATH", "/usr/bin:/bin")
     return subprocess.run(list(argv), cwd=str(cwd), capture_output=True, text=True,
                           timeout=timeout, env=env)
 
@@ -648,7 +660,7 @@ def run(*, offline: bool = False, force: bool = False, dry_run: bool = False,
     day_dir = work_dir / sd
     bundle_md, sources = build_bundle(session_date=sd, triggers=triggers, decisions_rows=decisions,
                                       requests_rows=requests, judgments_rows=judgments,
-                                      closes=closes, root=root)
+                                      closes=closes, root=root, forced=force)
     bundle_path = day_dir / "bundle.md"
     lj._write_text(bundle_path, bundle_md)
     sys_prompt = day_dir / "system_prompt.md"

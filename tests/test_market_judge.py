@@ -318,3 +318,29 @@ def test_run_runner_error_no_report(tmp_path):
                claude_runner=lambda *a, **k: {"status": "error", "error": "structured_output 없음"},
                pr_creator=lambda *a: pytest.fail("no pr on error"))
     assert res["status"] == "error" and "report" not in res
+
+
+def test_runner_never_passes_api_key(monkeypatch):
+    """구독 로그인만 — ANTHROPIC_API_KEY/AUTH_TOKEN 은 claude 하위 프로세스에 넘기지 않는다."""
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
+    monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", "tok-test")
+    seen = {}
+
+    def fake_run(argv, **kw):
+        seen["env"] = kw.get("env")
+        raise OSError("stop")
+
+    monkeypatch.setattr(mj.subprocess, "run", fake_run)
+    monkeypatch.setattr(mj, "claude_bin", lambda: "claude")
+    mj.default_claude_runner("p", {}, system_prompt_file=Path("x.md"), timeout=5)
+    assert "ANTHROPIC_API_KEY" not in seen["env"]
+    assert "ANTHROPIC_AUTH_TOKEN" not in seen["env"]
+
+
+def test_forced_run_marks_trigger_table():
+    md, _ = mj.build_bundle(session_date="2026-12-07", triggers=[], decisions_rows=[],
+                            requests_rows=[], judgments_rows=[], closes={}, forced=True)
+    assert "| FORCED |" in md
+    rep = mj.render_report({"session_date": "2026-12-07", "status": "rejected",
+                            "triggers": [], "forced": True, "output": {}})
+    assert "| FORCED |" in rep
