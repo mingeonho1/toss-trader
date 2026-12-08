@@ -16,6 +16,7 @@
   F10 실주문 안전: plist/스크립트에 --execute/live · dry-run 기본값 훼손 · 주문경로 테스트
   F11 레버리지/타이밍 주장 감사(고점대비 낙폭·합성 2x 배당 이중계상) 미언급
   F12 LLM 판단 레이어 안전: 주문 API/실행 플래그 참조 · codex 비-읽기전용 샌드박스
+      (+ 시장 심판 market_judge.py/.claude/agents/market-judge.md: 권한우회·쓰기도구·dontAsk 누락)
   F13 스테일 장부: 결정엔진/리더보드가 낡은 페이퍼 랩(일봉 소스 지연)으로 계산됨
   F14 미배포 코드 운영: 페이퍼 랩 리포트 code SHA@브랜치 ≠ main 팁(warn)
 
@@ -791,6 +792,44 @@ def check_f12_llm_judge_safety(ctx: Context) -> list[Finding]:
     return out
 
 
+# F12(확장): 시장 심판(Claude 헤드리스) — 주문 경로 없음 · 권한 우회 없음 · 읽기 전용 도구만.
+MARKET_JUDGE_PATH = "scripts/loop/market_judge.py"
+MARKET_JUDGE_AGENT = ".claude/agents/market-judge.md"
+_CLAUDE_BYPASS = ("dangerously-skip-permissions", "bypassPermissions", "allow-dangerously")
+_AGENT_WRITE_TOOLS = ("Bash", "Edit", "Write", "NotebookEdit")
+
+
+def check_f12_market_judge_safety(ctx: Context) -> list[Finding]:
+    """시장 심판 모듈/에이전트: 주문 토큰·권한 우회 금지, dontAsk+도구 제한 필수, 에이전트는 쓰기/셸 도구 금지."""
+    out: list[Finding] = []
+    if ctx.in_scope(MARKET_JUDGE_PATH):
+        text = ctx.read(MARKET_JUDGE_PATH)
+        if text is not None:
+            hits = sorted({t for t in _LLM_FORBIDDEN_TOKENS + _CLAUDE_BYPASS if t in text})
+            if hits:
+                out.append(Finding(
+                    "block", "F12", MARKET_JUDGE_PATH,
+                    f"시장 심판 모듈이 주문/실행/권한우회 토큰을 참조함: {hits}.",
+                    "주문 API·실행 플래그·권한 우회를 제거하세요(읽기 전용 심판)."))
+            if "dontAsk" not in text or "--allowedTools" not in text or "--disallowedTools" not in text:
+                out.append(Finding(
+                    "block", "F12", MARKET_JUDGE_PATH,
+                    "claude 호출에 dontAsk/--allowedTools/--disallowedTools 근거가 없음.",
+                    "--permission-mode dontAsk 와 읽기 전용 --allowedTools, --disallowedTools 를 넘기세요."))
+    if ctx.in_scope(MARKET_JUDGE_AGENT):
+        text = ctx.read(MARKET_JUDGE_AGENT)
+        if text is not None:
+            m = re.search(r"^tools:\s*(.*)$", text, re.M)
+            tools = {t.strip() for t in (m.group(1) if m else "").split(",")}
+            bad = sorted(tools & set(_AGENT_WRITE_TOOLS))
+            if bad or any(t in text for t in _CLAUDE_BYPASS):
+                out.append(Finding(
+                    "block", "F12", MARKET_JUDGE_AGENT,
+                    f"시장 심판 에이전트가 쓰기/셸 도구 또는 권한 우회를 허용함: {bad}.",
+                    "tools 는 Read, Grep, Glob, WebSearch, WebFetch 만 두세요."))
+    return out
+
+
 # ── F13: 스테일 장부(결정엔진/리더보드가 낡은 페이퍼 랩으로 계산) ─────────────────
 # 실제 사고(2026-09-30): Nasdaq /historical 일봉이 최신 완료 세션(09-29)을 며칠 늦게 실어
 # 캐시가 09-28 에 정체 → paperlab 이 첫 세션(09-28)에서 못 벗어나고, 결정엔진/리더보드가 그
@@ -942,7 +981,7 @@ ALL_CHECKS = (
     check_f1_fees, check_f2_result_paths, check_f3_prereg, check_f4_holdout_append,
     check_f5_lookahead, check_f6_survivorship, check_f7_signal_reuse,
     check_f8_tradability, check_f9_secrets, check_f10_real_money, check_f11_audit,
-    check_f12_llm_judge_safety, check_f13_stale_books, check_f14_code_version,
+    check_f12_llm_judge_safety, check_f12_market_judge_safety, check_f13_stale_books, check_f14_code_version,
 )
 
 

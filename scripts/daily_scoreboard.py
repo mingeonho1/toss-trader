@@ -1078,6 +1078,11 @@ def build_default_steps(*, offline: bool, creds: bool, et_now: datetime,
         Step("llm_judge",
              [py, str(SCRIPTS / "loop" / "llm_judge.py"),
               *(["--offline"] if offline else [])], timeout=200.0),
+        # 시장 심판(Claude 전문가) — 반드시 llm_judge **뒤**. 결정론 게이트가 열린 날에만 Claude 를
+        # 읽기 전용 도구(dontAsk)로 호출 → 리포트·draft PR·Slack DM. --offline 이면 게이트만. 주문 없음.
+        Step("market_judge",
+             [py, str(SCRIPTS / "loop" / "market_judge.py"),
+              *(["--offline"] if offline else [])], timeout=1200.0),
     ]
     return steps
 
