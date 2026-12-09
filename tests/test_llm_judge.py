@@ -367,6 +367,30 @@ class TestResolveCodexBin(unittest.TestCase):
         self.assertEqual(res["status"], "error")
         self.assertIn("미설치", res["error"])
 
+    def test_prompt_goes_via_stdin_not_argv(self):
+        """2026-12-10 회귀: 긴 프롬프트를 argv 로 넘기면 Windows 에서 WinError 206."""
+        seen = {}
+
+        def fake_run(argv, **kw):
+            seen["argv"], seen["input"] = argv, kw.get("input")
+            out = argv[argv.index("-o") + 1]
+            Path(out).write_text('{"ok": true}', encoding="utf-8")
+            return lj.subprocess.CompletedProcess(argv, 0, "", "")
+
+        long_prompt = "가" * 40_000
+        orig_bin, orig_run = lj.resolve_codex_bin, lj.subprocess.run
+        lj.resolve_codex_bin = lambda **kw: "codex"
+        lj.subprocess.run = fake_run
+        try:
+            res = lj.default_codex_runner(long_prompt, {"type": "object"})
+        finally:
+            lj.resolve_codex_bin, lj.subprocess.run = orig_bin, orig_run
+        self.assertEqual(res["status"], "ok")
+        self.assertEqual(seen["input"], long_prompt)
+        self.assertEqual(seen["argv"][-1], "-")
+        self.assertNotIn(long_prompt, seen["argv"])
+        self.assertIn("read-only", seen["argv"])
+
 
 if __name__ == "__main__":
     unittest.main()
