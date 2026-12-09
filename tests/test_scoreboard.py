@@ -57,6 +57,28 @@ class ExecuteStepIsolationTest(unittest.TestCase):
         self.assertIn("❌ failed", report)
 
 
+class LlmJudgeWarningTest(unittest.TestCase):
+    def test_unavailable_judge_shows_warning_not_failure(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "llm_judgments.jsonl"
+            p.write_text(json.dumps({"session_date": "2026-12-08", "llm_status": "ok"}) + "\n"
+                         + json.dumps({"session_date": "2026-12-09", "llm_status": "unavailable",
+                                       "unavailable_reason": "codex 바이너리 없음"}) + "\n",
+                         encoding="utf-8")
+            warn = sb.llm_judge_warning(p)
+            self.assertEqual(warn, "판사 미작동: codex 바이너리 없음")
+            r = sb.execute_step(_ok("llm_judge"))
+            r.warning = warn
+            report = sb.render_dashboard({
+                "generated": "g", "mode": "m", "et": "e", "steps": [r], "books": [],
+                "intraday": sb.intraday_rule_stats([]), "dca_plan": [], "tax": [], "changelog": "cl"})
+            self.assertIn("⚠️ ok(판사 미작동: codex 바이너리 없음)", report)
+            self.assertTrue(r.ok)
+            p.write_text(json.dumps({"llm_status": "ok"}) + "\n", encoding="utf-8")
+            self.assertEqual(sb.llm_judge_warning(p), "")
+            self.assertEqual(sb.llm_judge_warning(Path(d) / "none.jsonl"), "")
+
+
 class TimeoutIsolationTest(unittest.TestCase):
     def test_timeout_is_captured_as_failed(self) -> None:
         step = sb.Step("slow", [sys.executable, "-c", "import time; time.sleep(5)"], timeout=0.3)
