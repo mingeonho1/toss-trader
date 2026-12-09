@@ -37,7 +37,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 from urllib.parse import urlparse
@@ -66,6 +66,11 @@ SHOCK_RETURN_THRESHOLD = 0.02  # QQQ/SPY 종가 대비 종가 |수익률| >= 2% 
 SHOCK_SYMBOLS = ("QQQ", "SPY")
 TRIGGER_CODES = ("STATE_TRANSITION", "HIGH_PRIORITY_REQUEST", "GPT_JUDGE_CHANGE",
                  "LIVE_REC_CHANGE", "Z_CROSS", "Z_JUMP", "DD_BREACH", "MARKET_SHOCK")
+CUM_UNCHANGED_EPS = 1e-9     # 전일 대비 cum 변화가 이보다 작으면 "그날 손익 없음"(z 변화는 기계적).
+COOLDOWN_DAYS = 7            # 같은 (코드+대상) 트리거가 최근 N일 내 심판 실행에 있었으면 억제.
+COOLDOWN_EXEMPT = ("MARKET_SHOCK", "STATE_TRANSITION")
+# 쿨다운 이력에서 "심판이 실제로 돈 날"로 세지 않는 상태(트리거가 있어도 심판 미실행).
+_NOT_A_RUN = ("skip", "gate_only_offline")
 
 # ── Claude 호출 ───────────────────────────────────────────────────────────────
 MODEL = "claude-opus-5-5"
@@ -77,6 +82,8 @@ MAX_ATTEMPTS = 2             # 최초 1 + 재프롬프트 1.
 TOTAL_DEADLINE_S = 1140.0    # scoreboard 단계 타임아웃(1200s) 안에서 전 시도 합계.
 BUNDLE_FILE_MAX_CHARS = 20000
 
+PLAIN_SUMMARY_N = 3
+PLAIN_SUMMARY_LABELS = ("오늘 무슨 일이 있었나", "걱정할 일인가", "내가 할 일")
 STRENGTHS = ("strong", "moderate", "weak", "insufficient")
 STRENGTH_BADGE = {"strong": "🟢강", "moderate": "🟡중", "weak": "🟠약", "insufficient": "⚪부족"}
 ACTIONS = ("observe", "investigate", "user_decision")
@@ -113,17 +120,61 @@ def _trig(code: str, detail: str, **data: Any) -> dict[str, Any]:
     return {"code": code, "detail": detail, "data": data}
 
 
+def _trigger_key(t: Mapping[str, Any]) -> tuple[str, str]:
+    d = t.get("data") or {}
+    return t["code"], str(d.get("strategy") or d.get("group") or d.get("symbol") or d.get("field") or "")
+
+
+def _cum_unchanged(tm: Mapping[str, Any], pm: Mapping[str, Any]) -> bool:
+    c, pc = tm.get("cum"), pm.get("cum")
+    return (isinstance(c, (int, float)) and isinstance(pc, (int, float))
+            and abs(c - pc) < CUM_UNCHANGED_EPS)
+
+
+def _cooldown_keys(runs_rows: Sequence[Mapping[str, Any]], sd: str) -> set[tuple[str, str]]:
+    """sd 직전 COOLDOWN_DAYS 일(오늘 제외) 안에 심판이 돈 날의 트리거 키."""
+    try:
+        today = date.fromisoformat(sd)
+    except ValueError:
+        return set()
+    lo = today - timedelta(days=COOLDOWN_DAYS)
+    keys: set[tuple[str, str]] = set()
+    for r in runs_rows:
+        try:
+            d = date.fromisoformat(str(r.get("session_date")))
+        except ValueError:
+            continue
+        if not lo <= d < today or r.get("status") in _NOT_A_RUN:
+            continue
+        keys |= {_trigger_key(t) for t in r.get("triggers") or [] if t.get("code")}
+    return keys
+
+
 def evaluate_gate(*, decisions_rows: Sequence[Mapping[str, Any]],
                   requests_rows: Sequence[Mapping[str, Any]],
                   judgments_rows: Sequence[Mapping[str, Any]],
-                  closes: Mapping[str, Sequence[tuple[str, float]]]) -> tuple[bool, list[dict[str, Any]]]:
-    """오늘(decisions 마지막 행) vs 직전 세션. 반환 (run, triggers)."""
+                  closes: Mapping[str, Sequence[tuple[str, float]]],
+                  runs_rows: Sequence[Mapping[str, Any]] | None = None,
+                  suppressed: list[dict[str, Any]] | None = None
+                  ) -> tuple[bool, list[dict[str, Any]]]:
+    """오늘(decisions 마지막 행) vs 직전 세션. 반환 (run, triggers).
+
+    기계적 노이즈 억제(억제된 항목은 ``suppressed`` 리스트에 사유와 함께 append → runs 로그에 기록):
+    - LIVE_REC_CHANGE: 양쪽 중 하나라도 actionable 일 때만(관찰 선두끼리 교체는 무시).
+    - Z_CROSS/Z_JUMP: 전일 대비 cum 불변(그날 손익 없음)이면 z 는 백테스트 기대치 누적으로만 움직인 것.
+    - HIGH_PRIORITY_REQUEST(investigate_divergence): 그 전략의 z 트리거가 위 이유로 억제됐고 같은
+      전략의 다른 트리거가 하나도 안 남았으면 함께 억제(같은 노이즈의 재탕).
+    - 쿨다운: ``runs_rows`` 가 주어지면 최근 7일 내 심판 실행에 같은 (코드+전략/그룹/심볼)이 있던 트리거 억제.
+      MARKET_SHOCK·STATE_TRANSITION 은 면제.
+    """
     if not decisions_rows:
         return False, []
     today, prev = decisions_rows[-1], (decisions_rows[-2] if len(decisions_rows) > 1 else {})
     sd = str(today.get("session_date"))
     psd = str(prev.get("session_date")) if prev else None
     trig: list[dict[str, Any]] = []
+    sup: list[dict[str, Any]] = suppressed if suppressed is not None else []
+    mech_strats: set[str] = set()
     t_str = today.get("strategies") or {}
     p_str = prev.get("strategies") or {}
 
@@ -162,7 +213,10 @@ def evaluate_gate(*, decisions_rows: Sequence[Mapping[str, Any]],
         for g in sorted(set(rt) | set(rp)):
             a = {k: (rp.get(g) or {}).get(k) for k in ("name", "state", "actionable")}
             b = {k: (rt.get(g) or {}).get(k) for k in ("name", "state", "actionable")}
-            if a != b:
+            if a != b and not (a["actionable"] is True or b["actionable"] is True):
+                sup.append({"code": "LIVE_REC_CHANGE", "reason": "mechanical:non_actionable_swap",
+                            "detail": f"{g}: {a['name']}({a['state']})→{b['name']}({b['state']})"})
+            elif a != b:
                 trig.append(_trig("LIVE_REC_CHANGE", f"{g}: {a['name']}({a['state']})→{b['name']}({b['state']})",
                                   group=g, frm=a, to=b))
 
@@ -171,11 +225,18 @@ def evaluate_gate(*, decisions_rows: Sequence[Mapping[str, Any]],
         tm, pm = t_str.get(name) or {}, p_str.get(name) or {}
         z, pz = tm.get("z"), pm.get("z")
         if isinstance(z, (int, float)) and isinstance(pz, (int, float)):
+            z_trigs = []
             if abs(z) >= Z_ABS_THRESHOLD > abs(pz):
-                trig.append(_trig("Z_CROSS", f"{name}: z {pz:+.2f}→{z:+.2f} (|z|≥{Z_ABS_THRESHOLD})",
-                                  strategy=name, z_prev=pz, z=z))
+                z_trigs.append(_trig("Z_CROSS", f"{name}: z {pz:+.2f}→{z:+.2f} (|z|≥{Z_ABS_THRESHOLD})",
+                                     strategy=name, z_prev=pz, z=z))
             if abs(z - pz) >= Z_DELTA_THRESHOLD:
-                trig.append(_trig("Z_JUMP", f"{name}: Δz {z - pz:+.2f}", strategy=name, z_prev=pz, z=z))
+                z_trigs.append(_trig("Z_JUMP", f"{name}: Δz {z - pz:+.2f}", strategy=name, z_prev=pz, z=z))
+            if z_trigs and _cum_unchanged(tm, pm):
+                mech_strats.add(name)
+                sup += [{"code": zt["code"], "detail": zt["detail"],
+                         "reason": "mechanical:cum_unchanged"} for zt in z_trigs]
+            else:
+                trig += z_trigs
         dr, pdr = tm.get("dd_ratio"), pm.get("dd_ratio")
         if isinstance(dr, (int, float)) and isinstance(pdr, (int, float)) \
                 and dr >= DD_RATIO_THRESHOLD > pdr:
@@ -190,6 +251,32 @@ def evaluate_gate(*, decisions_rows: Sequence[Mapping[str, Any]],
             if abs(ret) >= SHOCK_RETURN_THRESHOLD:
                 trig.append(_trig("MARKET_SHOCK", f"{sym} {cl[-1][0]} 종가 {ret * 100:+.2f}%",
                                   symbol=sym, date=cl[-1][0], ret=round(ret, 6)))
+
+    # 7) 같은 노이즈의 재탕 고우선 요청 제거
+    kept: list[dict[str, Any]] = []
+    for t in trig:
+        d = t["data"]
+        if t["code"] == "HIGH_PRIORITY_REQUEST" and d.get("type") == "investigate_divergence" \
+                and d.get("strategy") in mech_strats \
+                and not any(o["code"] != "HIGH_PRIORITY_REQUEST"
+                            and (o["data"].get("strategy") == d.get("strategy")) for o in trig):
+            sup.append({"code": t["code"], "detail": t["detail"],
+                        "reason": "mechanical:divergence_from_suppressed_z"})
+        else:
+            kept.append(t)
+    trig = kept
+
+    # 8) 쿨다운
+    if runs_rows is not None:
+        seen = _cooldown_keys(runs_rows, sd)
+        kept = []
+        for t in trig:
+            if t["code"] not in COOLDOWN_EXEMPT and _trigger_key(t) in seen:
+                sup.append({"code": t["code"], "detail": t["detail"],
+                            "reason": f"cooldown:{COOLDOWN_DAYS}d"})
+            else:
+                kept.append(t)
+        trig = kept
     return bool(trig), trig
 
 
@@ -254,7 +341,7 @@ def output_schema() -> dict[str, Any]:
     internal = obj({"metric": s, "value": s, "source_file": s})
     external = obj({"claim": s, "url": s, "publisher": s, "published_date": s, "accessed_date": s})
     point = obj({
-        "title": s, "why_it_matters": s,
+        "title": s, "plain_explanation": s, "why_it_matters": s,
         "internal_evidence": {"type": "array", "items": internal, "minItems": 1},
         "external_evidence": {"type": "array", "items": external},
         "evidence_strength": {"type": "string", "enum": list(STRENGTHS)},
@@ -265,6 +352,8 @@ def output_schema() -> dict[str, Any]:
     })
     return obj({
         "verdict_line": {"type": "string", "maxLength": 80},
+        "plain_summary": {"type": "array", "items": s, "minItems": PLAIN_SUMMARY_N,
+                          "maxItems": PLAIN_SUMMARY_N},
         "run_reason": s,
         "points": {"type": "array", "items": point, "minItems": 1, "maxItems": 5},
         "market_context": s,
@@ -296,12 +385,20 @@ def validate(obj: Mapping[str, Any], sources: Sequence[str]) -> list[str]:
     conf = obj.get("confidence")
     if not isinstance(conf, (int, float)) or isinstance(conf, bool) or not 0 <= conf <= 1:
         errs.append(f"confidence 범위 밖: {conf!r}")
+    ps = obj.get("plain_summary")
+    if not isinstance(ps, list) or len(ps) != PLAIN_SUMMARY_N \
+            or not all(isinstance(x, str) and x.strip() for x in ps):
+        errs.append(f"plain_summary 는 비어 있지 않은 문자열 정확히 {PLAIN_SUMMARY_N}개여야 함"
+                    f"({' / '.join(PLAIN_SUMMARY_LABELS)})")
     pts = obj.get("points")
     if not isinstance(pts, list) or not 1 <= len(pts) <= 5:
         return errs + ["points 는 1~5개여야 함"]
     src = set(sources)
     for i, p in enumerate(pts, 1):
         tag = f"포인트 {i}"
+        pe = p.get("plain_explanation")
+        if not isinstance(pe, str) or not pe.strip():
+            errs.append(f"{tag}: plain_explanation(쉬운 말 2~3문장)이 비어 있음")
         ints = p.get("internal_evidence") or []
         if not ints:
             errs.append(f"{tag}: internal_evidence 가 1개 이상 필요")
@@ -322,7 +419,7 @@ def validate(obj: Mapping[str, Any], sources: Sequence[str]) -> list[str]:
             n_src = len(domains) + (1 if ints else 0)   # 내부 데이터 전체를 1개 출처로 센다.
             if n_src < 2 or not domains:
                 errs.append(f"{tag}: strong 은 독립 출처 2개 이상(외부 도메인 ≥1 포함) 필요 — 현재 {n_src}")
-        text = " ".join(str(p.get(k) or "") for k in ("title", "why_it_matters", "counter_evidence"))
+        text = " ".join(str(p.get(k) or "") for k in ("title", "plain_explanation", "why_it_matters", "counter_evidence"))
         if _ORDER_RE.search(text):
             errs.append(f"{tag}: 주문·실계좌 전환을 권고하는 표현 금지")
         if p.get("suggested_action") == "user_decision" and not (p.get("user_question") or "").strip():
@@ -416,18 +513,84 @@ def build_task_prompt(bundle_path: Path, session_date: str,
 
 
 # ── 리포트(고정 템플릿) ───────────────────────────────────────────────────────
+SUMMARY_HEADING = "## 한눈에 보기"
+GLOSSARY_HEADING = "## 용어 풀이"
 REPORT_SECTIONS = ("## 1. 오늘 심판을 돌린 이유", "## 2. 볼 포인트", "## 3. 시장·뉴스 맥락",
                    "## 4. 퀀트 관점 (참고 자료)", "## 5. 판단하지 않은 것·불확실성", "## 6. 출처 목록")
 
 
+_LONG_FLOAT_RE = re.compile(r"\d+\.\d{5,}")
+
+
+def round_floats(text: Any) -> str:
+    """문자열 안의 긴 소수(소수점 5자리 이상)를 반올림: |값|>=1 이면 2자리, 아니면 4자리."""
+    def _r(m: re.Match[str]) -> str:
+        v = float(m.group(0))
+        return f"{v:.2f}" if abs(v) >= 1 else f"{v:.4f}"
+    return _LONG_FLOAT_RE.sub(_r, str(text if text is not None else ""))
+
+
 def _cell(x: Any) -> str:
-    return str(x if x is not None else "").replace("|", "\\|").replace("\n", " ")
+    return round_floats(x).replace("|", "\\|").replace("\n", " ")
+
+
+def _fmt_val(v: Any) -> str:
+    if isinstance(v, Mapping):     # LIVE_REC_CHANGE 의 frm/to: {"name","state","actionable"}
+        return f"{v.get('name')}({v.get('state')})"
+    if isinstance(v, float):
+        return f"{v:.2f}" if abs(v) >= 1 else f"{v:.4f}"
+    return str(v)
 
 
 def _trigger_value(t: Mapping[str, Any]) -> str:
     d = t.get("data") or {}
     keys = [k for k in ("z_prev", "z", "dd_prev", "dd", "ret", "frm", "to") if k in d]
-    return ", ".join(f"{k}={d[k]}" for k in keys) or "-"
+    return ", ".join(f"{k}={_fmt_val(d[k])}" for k in keys) or "-"
+
+
+# ── 용어 풀이(결정론 사전 — 렌더된 본문에 나온 용어만 출력) ────────────────────
+_ASCII_WORD = r"(?<![A-Za-z0-9_]){}(?![A-Za-z0-9_])"
+GLOSSARY: tuple[tuple[str, str, str], ...] = (
+    # (표시 용어, 본문 검색 정규식, 설명)
+    ("z", _ASCII_WORD.format("z"),
+     "백테스트가 기대한 성과와 실제 성과가 얼마나 벗어났는지 나타내는 점수예요. ±2를 넘으면 드문 일이에요."),
+    ("MDD", _ASCII_WORD.format("MDD"), "최고점 대비 가장 크게 떨어진 폭(최대 낙폭)이에요."),
+    ("dd_ratio / DD비율", r"dd_ratio|DD\s*비율",
+     "지금 낙폭 ÷ 백테스트 최대 낙폭이에요. 1을 넘으면 백테스트에서 본 최악보다 더 많이 빠졌다는 뜻이에요."),
+    ("cum", _ASCII_WORD.format("cum"), "누적수익이에요."),
+    ("WARMUP", _ASCII_WORD.format("WARMUP"),
+     "거래일이 21일 미만이라 아직 판단하지 않는 준비 단계예요."),
+    ("EVALUATING", _ASCII_WORD.format("EVALUATING"),
+     "거래일 21~62일째로, 지켜보며 평가하는 중인 단계예요. 아직 추천 대상이 아니에요."),
+    ("CANDIDATE", _ASCII_WORD.format("CANDIDATE"),
+     "63일 이상 지났고 성과·낙폭 조건을 5일 연속 만족해 후보로 올라선 단계예요."),
+    ("LIVE_READY", _ASCII_WORD.format("LIVE_READY"),
+     "후보 상태를 21일 넘게 유지한 1위 전략이에요. 실계좌 전환은 직접 승인해야만 가능해요."),
+    ("DEMOTED", _ASCII_WORD.format("DEMOTED"),
+     "낙폭이 너무 크거나 z가 −2 아래로 떨어져 강등된 상태예요."),
+    ("RETIRED", _ASCII_WORD.format("RETIRED"),
+     "강등된 채 21일 연속 회복하지 못해 퇴출된 상태예요."),
+    ("actionable", _ASCII_WORD.format("actionable"),
+     "실계좌에서 쓸 수 있는 추천인지 여부예요. CANDIDATE 이상일 때만 true가 돼요."),
+    ("관찰 선두", r"관찰\s*선두", "그룹 안에서 지금 성과가 제일 좋지만 아직 추천은 아닌 전략이에요."),
+    ("페이퍼", r"페이퍼", "실제 돈 없이 가상으로만 매매해 보는 모의 운용이에요."),
+    ("게이트", r"게이트", "오늘 평소와 다른 일이 있는지 기계적으로 걸러내는 검사예요. 통과해야 이 리포트가 만들어져요."),
+    ("Z_CROSS", _ASCII_WORD.format("Z_CROSS"), "z가 ±2를 새로 넘었다는 신호예요."),
+    ("Z_JUMP", _ASCII_WORD.format("Z_JUMP"), "z가 하루 만에 크게(0.75 이상) 움직였다는 신호예요."),
+    ("DD_BREACH", _ASCII_WORD.format("DD_BREACH"), "dd_ratio가 새로 1을 넘었다는 신호예요."),
+    ("STATE_TRANSITION", _ASCII_WORD.format("STATE_TRANSITION"), "전략의 단계가 바뀌었다는 신호예요."),
+    ("HIGH_PRIORITY_REQUEST", _ASCII_WORD.format("HIGH_PRIORITY_REQUEST"),
+     "시스템이 우선 점검이 필요하다고 올린 요청이 새로 생겼다는 신호예요."),
+    ("GPT_JUDGE_CHANGE", _ASCII_WORD.format("GPT_JUDGE_CHANGE"), "GPT 판사의 의견이 바뀌었거나 강등을 적용했다는 신호예요."),
+    ("LIVE_REC_CHANGE", _ASCII_WORD.format("LIVE_REC_CHANGE"), "실계좌 추천 쪽이 바뀌었다는 신호예요."),
+    ("MARKET_SHOCK", _ASCII_WORD.format("MARKET_SHOCK"), "QQQ나 SPY가 하루에 2% 넘게 움직였다는 신호예요."),
+)
+
+
+def render_glossary(text: str) -> list[str]:
+    """``text`` 에 실제로 나온 용어만 골라 '## 용어 풀이' 섹션 줄 목록(없으면 [])."""
+    rows = [f"- **{term}** — {desc}" for term, pat, desc in GLOSSARY if re.search(pat, text)]
+    return [GLOSSARY_HEADING, "", *rows, ""] if rows else []
 
 
 def render_report(rec: Mapping[str, Any]) -> str:
@@ -438,9 +601,12 @@ def render_report(rec: Mapping[str, Any]) -> str:
         L.append(f"> {out.get('verdict_line', '')}")
     else:
         L.append(f"> ⚠️ 심판 응답이 검증을 통과하지 못했습니다(status={status}). 아래는 게이트 정보와 위반 내역입니다.")
+    if status == "accepted" and out.get("plain_summary"):
+        L += ["", SUMMARY_HEADING, ""]
+        L += [f"- **{lab}** — {_cell(x)}" for lab, x in zip(PLAIN_SUMMARY_LABELS, out["plain_summary"])]
     L += ["", REPORT_SECTIONS[0], ""]
     if out.get("run_reason") and status == "accepted":
-        L += [out["run_reason"], ""]
+        L += [round_floats(out["run_reason"]), ""]
     L += ["| 코드 | 내용 | 수치 |", "|---|---|---|"]
     L += [f"| {t['code']} | {_cell(t['detail'])} | {_cell(_trigger_value(t))} |"
           for t in rec.get("triggers") or []]
@@ -453,7 +619,10 @@ def render_report(rec: Mapping[str, Any]) -> str:
         L.append("")
     sources: list[str] = []
     for i, p in enumerate(out.get("points") or [] if status == "accepted" else [], 1):
-        L += [f"### {i}. {p.get('title', '')}", "", f"**왜 중요한가** — {p.get('why_it_matters', '')}", "",
+        L += [f"### {i}. {round_floats(p.get('title', ''))}", ""]
+        if p.get("plain_explanation"):
+            L += [f"**쉽게 말하면** — {round_floats(p['plain_explanation'])}", ""]
+        L += [f"**왜 중요한가** — {round_floats(p.get('why_it_matters', ''))}", "",
               "**근거(내부 데이터)**", "", "| 지표 | 값 | 파일 |", "|---|---|---|"]
         for ev in p.get("internal_evidence") or []:
             L.append(f"| {_cell(ev.get('metric'))} | {_cell(ev.get('value'))} | `{_cell(ev.get('source_file'))}` |")
@@ -470,10 +639,11 @@ def render_report(rec: Mapping[str, Any]) -> str:
             L.append("- 없음")
         L += ["", f"**근거 강도** {STRENGTH_BADGE.get(p.get('evidence_strength'), '?')} · "
               f"{FOI_KO.get(p.get('fact_or_inference'), p.get('fact_or_inference'))}", "",
-              f"**반대 근거** — {p.get('counter_evidence', '')}", "",
+              f"**반대 근거** — {round_floats(p.get('counter_evidence', ''))}", "",
               f"**제안: {ACTION_KO.get(p.get('suggested_action'), p.get('suggested_action'))}**"
               + (f" — 질문: {p['user_question']}" if p.get("user_question") else ""), ""]
-    L += [REPORT_SECTIONS[2], "", (out.get("market_context") if status == "accepted" else None) or "- 없음", ""]
+    L += [REPORT_SECTIONS[2], "",
+          round_floats((out.get("market_context") if status == "accepted" else None) or "- 없음"), ""]
     L += [REPORT_SECTIONS[3], ""]
     qp = out.get("quant_perspective") or [] if status == "accepted" else []
     L += [f"- {q.get('idea')} — {q.get('reference')} ([링크]({q.get('url')}))" for q in qp] or ["- 없음"]
@@ -483,6 +653,7 @@ def render_report(rec: Mapping[str, Any]) -> str:
     L += [f"- {x}" for x in nj] or ["- 없음"]
     L += ["", REPORT_SECTIONS[5], ""]
     L += [f"- {s}" for s in dict.fromkeys(sources)] or ["- 없음"]
+    L += [""] + render_glossary("\n".join(L))
     conf = out.get("confidence") if status == "accepted" else None
     L += ["", "---", f"model `{rec.get('model')}` · attempts {len(rec.get('attempts') or [])} · "
           f"status **{status}** · confidence {conf if conf is not None else '-'} · "
@@ -542,6 +713,42 @@ def default_pr_creator(session_date: str, report_path: Path, title: str, body: s
             pass
 
 
+_PR_NUM_RE = re.compile(r"/pull/(\d+)\s*$")
+
+
+def default_pr_closer(new_pr_url: str | None, *,
+                      sh: Callable[..., subprocess.CompletedProcess] = _sh) -> dict[str, Any]:
+    """새 draft PR 이 생긴 뒤 이전 judge/* OPEN PR 을 닫고(코멘트 + 브랜치 삭제) 닫은 번호를 돌려준다.
+
+    개별 실패는 errors 에만 남기고 계속한다(호출 측도 예외를 삼킨다 — 실행 실패로 번지지 않음).
+    """
+    m = _PR_NUM_RE.search(new_pr_url or "")
+    if not m:
+        return {"closed": [], "errors": [f"새 PR 번호 파싱 실패: {new_pr_url!r}"]}
+    new_n = int(m.group(1))
+    r = sh(["gh", "pr", "list", "--state", "open", "--limit", "100",
+            "--json", "number,headRefName"], ROOT)
+    if r.returncode != 0:
+        return {"closed": [], "errors": [f"gh pr list: {(r.stderr or '').strip()[-200:]}"]}
+    try:
+        prs = json.loads(r.stdout or "[]")
+    except ValueError as e:
+        return {"closed": [], "errors": [f"gh pr list JSON: {e}"]}
+    closed: list[int] = []
+    errors: list[str] = []
+    for pr in prs:
+        n = pr.get("number")
+        if not isinstance(n, int) or n == new_n or not str(pr.get("headRefName", "")).startswith("judge/"):
+            continue
+        c = sh(["gh", "pr", "close", str(n), "--delete-branch",
+                "--comment", f"새 리포트 #{new_n}로 대체되어 닫습니다"], ROOT)
+        if c.returncode == 0:
+            closed.append(n)
+        else:
+            errors.append(f"#{n}: {(c.stderr or '').strip()[-200:]}")
+    return {"closed": closed, "errors": errors}
+
+
 def pr_title(rec: Mapping[str, Any]) -> str:
     vl = (rec.get("output") or {}).get("verdict_line") if rec.get("status") == "accepted" else "기각(검증 실패)"
     return f"심판 리포트 {rec['session_date']}: {vl}"
@@ -581,6 +788,11 @@ def build_slack_payload(rec: Mapping[str, Any], channel: str, *, pr_url: str | N
         {"type": "section", "text": {"type": "mrkdwn", "text": head}},
     ]
     lines = [f"📊 시장 심판 {sd}: {head}"]
+    ps = out.get("plain_summary") if status == "accepted" else None
+    if ps:
+        plain = [f"{lab}: {x}" for lab, x in zip(PLAIN_SUMMARY_LABELS, ps)]
+        blocks.insert(1, {"type": "section", "text": {"type": "mrkdwn", "text": "\n".join(f"• {x}" for x in plain)}})
+        lines[1:1] = plain
     for i, p in enumerate(out.get("points") or [] if status == "accepted" else [], 1):
         ev = (p.get("internal_evidence") or [{}])[0]
         line = (f"*{i}. {p.get('title')}* · {STRENGTH_BADGE.get(p.get('evidence_strength'), '?')} · "
@@ -629,6 +841,7 @@ def run(*, offline: bool = False, force: bool = False, dry_run: bool = False,
         report_dir: Path = REPORT_DIR,
         claude_runner: Callable[..., dict[str, Any]] = default_claude_runner,
         pr_creator: Callable[..., dict[str, Any]] = default_pr_creator,
+        pr_closer: Callable[..., dict[str, Any]] = default_pr_closer,
         slack_sender: Callable[[str, Mapping[str, Any]], dict[str, Any]] = default_slack_sender,
         slack_cfg: tuple[str, str] | None = None,
         now: datetime | None = None) -> dict[str, Any]:
@@ -644,10 +857,12 @@ def run(*, offline: bool = False, force: bool = False, dry_run: bool = False,
         return rec          # 세션 키가 없으므로 기록하지 않음.
     sd = str(decisions[-1].get("session_date"))
     rec["session_date"] = sd
+    suppressed: list[dict[str, Any]] = []
     run_gate, triggers = evaluate_gate(decisions_rows=decisions, requests_rows=requests,
-                                       judgments_rows=judgments, closes=closes)
+                                       judgments_rows=judgments, closes=closes,
+                                       runs_rows=lj._read_jsonl(runs_path), suppressed=suppressed)
     rec.update(triggers=triggers, gate_open=run_gate, forced=force,
-               checked=list(TRIGGER_CODES))
+               checked=list(TRIGGER_CODES), suppressed=suppressed)
     if not run_gate and not force:
         rec["status"] = "skip"
         lj._upsert_jsonl(runs_path, rec)
@@ -710,6 +925,14 @@ def run(*, offline: bool = False, force: bool = False, dry_run: bool = False,
         pr = pr_creator(sd, report_path, pr_title(rec), pr_body(rec))
         rec["pr_status"], pr_url = pr.get("status"), pr.get("url")
         rec["pr_url"] = pr_url
+        if pr.get("status") == "created":
+            try:                       # 이전 judge/* draft 정리 — 실패해도 실행은 성공으로 둔다.
+                cl = pr_closer(pr_url) or {}
+                rec["closed_prs"] = cl.get("closed") or []
+                if cl.get("errors"):
+                    rec["close_errors"] = cl["errors"]
+            except Exception as e:  # noqa: BLE001
+                rec["close_errors"] = [f"{type(e).__name__}: {e}"]
         rec["slack_status"] = send_slack(rec, pr_url=pr_url, report_rel=report_rel,
                                          sender=slack_sender, config=slack_cfg)
     else:

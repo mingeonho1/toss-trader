@@ -65,6 +65,7 @@ CANDLE_CACHE = DATA / "_candle_cache"
 PAPERLAB_STATE_DIR = DATA / "paperlab"
 DECISION_LATEST = REPORTS / "decision_latest.md"
 LOOP_REQUESTS = DATA / "loop" / "requests.jsonl"
+LLM_JUDGMENTS = DATA / "loop" / "llm_judgments.jsonl"
 
 # 포워드 장부가 실제로 마크투마켓에 쓰는 심볼(forward_paper 유니버스 + lifecycle 의 QLD).
 # refresh_closes 는 오직 이 심볼들만 정중히 갱신한다(불필요한 요청 회피).
@@ -194,6 +195,7 @@ class StepResult:
     duration_sec: float = 0.0
     stdout: str = ""
     stderr: str = ""
+    warning: str = ""                          # status 는 ok 지만 경고(예: GPT 판사 미작동)
 
     @property
     def ok(self) -> bool:
@@ -238,6 +240,18 @@ def execute_step(step: Step) -> StepResult:
 
 def execute_steps(steps: Sequence[Step]) -> list[StepResult]:
     return [execute_step(s) for s in steps]
+
+
+def llm_judge_warning(path: Path = LLM_JUDGMENTS) -> str:
+    """최신 판사 기록이 unavailable 이면 경고 문구(없으면 ""). 스크립트 rc=0 이어도 판사가 안 돈 날을 드러낸다."""
+    try:
+        rows = [json.loads(ln) for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    except (OSError, ValueError):
+        return ""
+    last = rows[-1] if rows and isinstance(rows[-1], dict) else {}
+    if last.get("llm_status") != "unavailable":
+        return ""
+    return f"판사 미작동: {str(last.get('unavailable_reason') or '사유 미상')[:120]}"
 
 
 def _tail(text: str, n: int) -> str:
@@ -635,7 +649,9 @@ def render_dashboard(ctx: dict[str, Any]) -> str:
     ]
     icon = {"ok": "✅", "failed": "❌", "skipped": "⏭"}
     for s in steps:
-        L.append(f"| {s.name} | {icon.get(s.status, '?')} {s.status} | "
+        label = (f"⚠️ {s.status}({s.warning})" if s.warning and s.status == "ok"
+                 else f"{icon.get(s.status, '?')} {s.status}")
+        L.append(f"| {s.name} | {label} | "
                  f"{s.duration_sec:.1f}s | {s.detail or ''} |")
 
     L += ["", "## 포워드 페이퍼 (장부별 지분·낙폭, 시작 이후)", ""]
@@ -1125,6 +1141,8 @@ def run_scoreboard(*, offline: bool = False, now_utc: datetime | None = None,
                                     seed_usd=seed_usd, py=py)
     results = execute_steps(steps)
     by_name = {r.name: r for r in results}
+    if "llm_judge" in by_name and by_name["llm_judge"].ok:
+        by_name["llm_judge"].warning = llm_judge_warning()
 
     # 포워드 장부(상태 파일에서 직접 추출 — 단계 실패와 무관하게 있으면 표시).
     books = forward_paper_books(_load_json(fp_state), source=source) + \

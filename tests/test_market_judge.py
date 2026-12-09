@@ -114,7 +114,8 @@ SOURCES = ["data/loop/decisions.jsonl", "reports/decision_latest.md"]
 
 
 def good_point(**over):
-    p = {"title": "고베타 z 교차", "why_it_matters": "z 가 -2 를 넘었습니다.",
+    p = {"title": "고베타 z 교차", "plain_explanation": "예상보다 성적이 나빠요. 시험 점수가 기대보다 낮은 것과 비슷해요.",
+         "why_it_matters": "z 가 -2 를 넘었습니다.",
          "internal_evidence": [{"metric": "z", "value": "-2.1", "source_file": "data/loop/decisions.jsonl"}],
          "external_evidence": [{"claim": "기술주 하락", "url": "https://www.reuters.com/x",
                                 "publisher": "Reuters", "published_date": D1, "accessed_date": "2026-12-08"}],
@@ -126,6 +127,7 @@ def good_point(**over):
 
 def good_output(**over):
     o = {"verdict_line": "고베타 괴리 확대, 조사 필요", "run_reason": "Z_CROSS",
+         "plain_summary": ["고베타 전략이 기대보다 못 했어요.", "큰일은 아니에요.", "지금 할 일은 없어요."],
          "points": [good_point()], "market_context": "맥락",
          "quant_perspective": [{"idea": "모멘텀 크래시", "reference": "Daniel & Moskowitz (2016)",
                                 "url": "https://doi.org/10.1016/j.jfineco.2015.12.002"}],
@@ -146,12 +148,23 @@ def test_validate_accepts_good():
     (lambda p: p.update(title="실계좌로 전환하세요"), "주문"),
     (lambda p: p["internal_evidence"][0].update(source_file="secret.txt"), "SOURCES"),
     (lambda p: p.update(suggested_action="user_decision", user_question=None), "user_question"),
+    (lambda p: p.update(plain_explanation="  "), "plain_explanation"),
+    (lambda p: p.pop("plain_explanation"), "plain_explanation"),
 ])
 def test_validate_rejects(mut, needle):
     o = good_output()
     mut(o["points"][0])
     errs = mj.validate(o, SOURCES)
     assert errs and any(needle in e for e in errs), errs
+
+
+@pytest.mark.parametrize("ps", [[], ["a", "b"], ["a", "b", "c", "d"], ["a", "", "c"], ["a", "b", 3]])
+def test_validate_plain_summary(ps):
+    errs = mj.validate(good_output(plain_summary=ps), SOURCES)
+    assert any("plain_summary" in e for e in errs), errs
+    o = good_output()
+    del o["plain_summary"]
+    assert any("plain_summary" in e for e in mj.validate(o, SOURCES))
 
 
 def test_validate_strong_with_two_domains_ok():
@@ -165,6 +178,9 @@ def test_schema_is_strict():
     assert sc["additionalProperties"] is False
     pt = sc["properties"]["points"]["items"]
     assert pt["additionalProperties"] is False and set(pt["required"]) == set(pt["properties"])
+    assert "plain_explanation" in pt["properties"]
+    ps = sc["properties"]["plain_summary"]
+    assert ps["minItems"] == ps["maxItems"] == 3 and "plain_summary" in sc["required"]
 
 
 # ── 리포트 ────────────────────────────────────────────────────────────────────
@@ -344,3 +360,223 @@ def test_forced_run_marks_trigger_table():
     rep = mj.render_report({"session_date": "2026-12-07", "status": "rejected",
                             "triggers": [], "forced": True, "output": {}})
     assert "| FORCED |" in rep
+
+
+# ── 게이트 노이즈 억제 ────────────────────────────────────────────────────────
+def gate(inp, **kw):
+    sup: list = []
+    run, trig = mj.evaluate_gate(**inp, suppressed=sup, **kw)
+    return run, {t["code"] for t in trig}, sup
+
+
+def test_live_rec_non_actionable_swap_suppressed_but_actionable_triggers():
+    obs = lambda n: {"retail": {"name": n, "state": "EVALUATING", "actionable": False}}  # noqa: E731
+    inp = base_inputs()
+    inp["decisions_rows"][0]["recommendation"] = obs("a")
+    inp["decisions_rows"][1]["recommendation"] = obs("b")
+    run, cs, sup = gate(inp)
+    assert not run and cs == set()
+    assert sup[0]["code"] == "LIVE_REC_CHANGE" and sup[0]["reason"].startswith("mechanical")
+    # 어느 한쪽이 actionable 이면 트리거(이전 쪽이 actionable 이었다가 사라진 경우 포함)
+    inp["decisions_rows"][0]["recommendation"] = {
+        "retail": {"name": "a", "state": "CANDIDATE", "actionable": True}}
+    assert gate(inp)[:2] == (True, {"LIVE_REC_CHANGE"})
+
+
+def test_z_cross_with_unchanged_cum_suppressed():
+    inp = base_inputs()
+    for i, z in ((0, -1.97), (1, -2.02)):
+        inp["decisions_rows"][i]["strategies"]["a"].update(z=z, cum=-0.30426)
+    run, cs, sup = gate(inp)
+    assert not run and cs == set()
+    assert {x["code"] for x in sup} == {"Z_CROSS"} and sup[0]["reason"] == "mechanical:cum_unchanged"
+    # cum 이 움직였으면 그대로 트리거
+    inp["decisions_rows"][1]["strategies"]["a"]["cum"] = -0.31
+    assert gate(inp)[:2] == (True, {"Z_CROSS"})
+
+
+def test_z_jump_with_unchanged_cum_suppressed():
+    inp = base_inputs()
+    inp["decisions_rows"][0]["strategies"]["b"].update(z=0.5, cum=0.1)
+    inp["decisions_rows"][1]["strategies"]["b"].update(z=1.4, cum=0.1 + 1e-12)
+    run, cs, sup = gate(inp)
+    assert not run and sup[0]["code"] == "Z_JUMP"
+
+
+def test_high_priority_dropped_when_only_mechanical_z_suppressed():
+    inp = base_inputs()
+    for i, z in ((0, -1.97), (1, -2.02)):
+        inp["decisions_rows"][i]["strategies"]["a"].update(z=z, cum=-0.3)
+    inp["requests_rows"] = [{"type": "investigate_divergence", "strategy": "a", "session_date": D1}]
+    run, cs, sup = gate(inp)
+    assert not run and cs == set()
+    assert {x["code"] for x in sup} == {"Z_CROSS", "HIGH_PRIORITY_REQUEST"}
+    # 같은 전략에 다른 트리거(상태 전이)가 남으면 고우선 요청도 유지
+    inp["decisions_rows"][1]["strategies"]["a"]["state"] = "DEMOTED"
+    assert gate(inp)[1] == {"STATE_TRANSITION", "HIGH_PRIORITY_REQUEST"}
+    # 다른 종류의 요청(audit)은 건드리지 않음
+    inp = base_inputs()
+    for i, z in ((0, -1.97), (1, -2.02)):
+        inp["decisions_rows"][i]["strategies"]["a"].update(z=z, cum=-0.3)
+    inp["requests_rows"] = [{"type": "audit", "strategy": "a", "session_date": D1}]
+    assert gate(inp)[1] == {"HIGH_PRIORITY_REQUEST"}
+
+
+def _runs(sd, codes_data, status="accepted"):
+    return {"session_date": sd, "status": status,
+            "triggers": [{"code": c, "detail": "", "data": d} for c, d in codes_data]}
+
+
+def test_cooldown_hit_miss_and_exemptions():
+    inp = base_inputs()
+    inp["decisions_rows"][1]["strategies"]["a"]["z"] = -2.1      # Z_CROSS + Z_JUMP (a)
+    inp["decisions_rows"][1]["strategies"]["a"]["state"] = "DEMOTED"
+    inp["closes"]["SPY"] = [(D0, 100.0), (D1, 97.0)]
+    recent = [_runs("2026-12-02", [("Z_CROSS", {"strategy": "a"}), ("Z_JUMP", {"strategy": "b"}),
+                                   ("STATE_TRANSITION", {"strategy": "a"}),
+                                   ("MARKET_SHOCK", {"symbol": "SPY"})])]
+    run, cs, sup = gate(inp, runs_rows=recent)
+    # Z_CROSS(a) 쿨다운, Z_JUMP(a)는 키가 달라 통과, 면제 코드는 통과
+    assert cs == {"Z_JUMP", "STATE_TRANSITION", "MARKET_SHOCK"}
+    assert [(x["code"], x["reason"]) for x in sup] == [("Z_CROSS", "cooldown:7d")]
+    # 7일 초과·skip/offline 행·미래·오늘 행은 쿨다운에 안 걸림
+    old = [_runs("2025-11-30", [("Z_CROSS", {"strategy": "a"})]),
+           _runs("2026-12-03", [("Z_CROSS", {"strategy": "a"})], status="skip"),
+           _runs("2026-12-03", [("Z_CROSS", {"strategy": "a"})], status="gate_only_offline"),
+           _runs(D1, [("Z_CROSS", {"strategy": "a"})])]
+    assert "Z_CROSS" in gate(inp, runs_rows=old)[1]
+    # 정확히 7일 전은 쿨다운 안, 8일 전은 밖
+    edge = lambda d: [_runs(d, [("Z_CROSS", {"strategy": "a"})])]  # noqa: E731
+    assert "Z_CROSS" not in gate(inp, runs_rows=edge("2026-11-30"))[1]
+    assert "Z_CROSS" in gate(inp, runs_rows=edge("2026-11-29"))[1]
+    # runs_rows 미지정이면 쿨다운 없음
+    assert "Z_CROSS" in gate(inp)[1]
+
+
+def test_run_records_suppressed_and_uses_cooldown_log(tmp_path):
+    root = _fixture_root(tmp_path, trigger=False)
+    loop = root / "data" / "loop"
+    rows = [json.loads(x) for x in (loop / "decisions.jsonl").read_text().splitlines()]
+    rows[1]["strategies"]["a"]["z"] = -2.1
+    (loop / "decisions.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    (tmp_path / "runs.jsonl").write_text(
+        json.dumps(_runs("2026-12-02", [("Z_CROSS", {"strategy": "a"}), ("Z_JUMP", {"strategy": "a"})])) + "\n")
+    res = _run(tmp_path, root, claude_runner=lambda *a, **k: pytest.fail("no llm"))
+    assert res["status"] == "skip" and res["triggers"] == []
+    assert {x["reason"] for x in res["suppressed"]} == {"cooldown:7d"}
+    last = json.loads((tmp_path / "runs.jsonl").read_text().splitlines()[-1])
+    assert last["session_date"] == D1 and len(last["suppressed"]) == 2
+
+
+# ── 가독성: 숫자 반올림·용어 풀이·한눈에 보기 ────────────────────────────────
+def test_round_floats():
+    assert mj.round_floats("z -1.9695846641299515 → -2.0215249264521344") == "z -1.97 → -2.02"
+    assert mj.round_floats("cum 0.0123456789 / DD 0.94 / n=51 / 12.5") == "cum 0.0123 / DD 0.94 / n=51 / 12.5"
+    assert mj.round_floats(None) == ""
+
+
+def test_report_rounds_long_floats_and_trigger_values():
+    rec = _rec(out=good_output(points=[good_point(
+        why_it_matters="z 는 -1.9695846641299515 였습니다.",
+        internal_evidence=[{"metric": "z", "value": "-0.3042598208426448",
+                            "source_file": "data/loop/decisions.jsonl"}])]))
+    rec["triggers"][0]["data"] = {"z_prev": -1.9695846641299515, "z": -2.0215249264521344,
+                                  "frm": {"name": "a", "state": "EVALUATING", "actionable": False}}
+    t = mj.render_report(rec)
+    assert "z_prev=-1.97, z=-2.02, frm=a(EVALUATING)" in t
+    assert "-0.3043" in t and "1.9695846" not in t and "0.30425982" not in t
+
+
+def test_report_summary_and_plain_explanation_placement():
+    t = mj.render_report(_rec())
+    i_verdict, i_sum, i_sec1 = t.index("> 고베타"), t.index("## 한눈에 보기"), t.index(mj.REPORT_SECTIONS[0])
+    assert i_verdict < i_sum < i_sec1
+    assert "- **오늘 무슨 일이 있었나** — 고베타 전략이 기대보다 못 했어요." in t
+    assert "- **내가 할 일** — 지금 할 일은 없어요." in t
+    assert t.index("**쉽게 말하면** —") < t.index("**왜 중요한가**")
+    r = mj.render_report(_rec("rejected"))
+    assert "## 한눈에 보기" not in r and "쉽게 말하면" not in r
+
+
+def test_glossary_only_present_terms_and_last():
+    t = mj.render_report(_rec())            # 본문에 z, 게이트 코드 Z_CROSS 가 있음
+    g = t[t.index("## 용어 풀이"):]
+    assert t.index("## 용어 풀이") > t.index(mj.REPORT_SECTIONS[5])
+    assert "- **z** —" in g and "- **Z_CROSS** —" in g
+    for absent in ("MDD", "dd_ratio", "EVALUATING", "DEMOTED", "RETIRED", "actionable", "cum"):
+        assert f"- **{absent}" not in g
+    o = good_output(market_context="MDD 와 dd_ratio, DD비율, EVALUATING·DEMOTED·RETIRED·PROMOTED, "
+                    "actionable, 관찰 선두, 페이퍼, 게이트, cum 을 봤습니다.")
+    g2 = mj.render_report(_rec(out=o))
+    for term in ("MDD", "dd_ratio / DD비율", "EVALUATING", "DEMOTED", "RETIRED", "actionable",
+                 "관찰 선두", "페이퍼", "게이트", "cum"):
+        assert f"- **{term}** —" in g2, term
+    assert "PROMOTED" not in g2.split("## 용어 풀이")[1]   # 코드에 없는 상태명은 풀이하지 않음
+    assert mj.render_glossary("아무 용어도 없는 문장") == []
+    # z 정규식은 다른 단어 속 z 나 Z_CROSS 에 반응하지 않음
+    assert mj.render_glossary("Z_CROSS size amazing") [2].startswith("- **Z_CROSS**")
+
+
+def test_slack_payload_has_plain_summary_on_top():
+    pl = mj.build_slack_payload(_rec(), "U1", pr_url=None, report_rel="r")
+    assert pl["blocks"][0]["type"] == "header"
+    top = pl["blocks"][1]["text"]["text"]
+    assert top.count("•") == 3 and "고베타 전략이 기대보다 못 했어요." in top
+    assert "고베타 전략이 기대보다 못 했어요." in pl["text"].splitlines()[1]
+
+
+# ── 이전 draft PR 정리 ────────────────────────────────────────────────────────
+class _CP:
+    def __init__(self, rc=0, out="", err=""):
+        self.returncode, self.stdout, self.stderr = rc, out, err
+
+
+def test_default_pr_closer_closes_only_old_judge_prs():
+    calls = []
+
+    def sh(argv, cwd, timeout=0):
+        calls.append(list(argv))
+        if argv[:3] == ["gh", "pr", "list"]:
+            return _CP(out=json.dumps([
+                {"number": 9, "headRefName": "judge/2026-12-09"},   # 새 PR(제외)
+                {"number": 7, "headRefName": "judge/2026-12-08"},
+                {"number": 5, "headRefName": "judge/2026-12-07"},
+                {"number": 6, "headRefName": "feat/other"}]))
+        return _CP(rc=1, err="boom") if argv[3] == "5" else _CP()
+
+    res = mj.default_pr_closer("https://github.com/x/y/pull/9", sh=sh)
+    assert res["closed"] == [7] and len(res["errors"]) == 1 and "#5" in res["errors"][0]
+    closes = [c for c in calls if c[:3] == ["gh", "pr", "close"]]
+    assert [c[3] for c in closes] == ["7", "5"]
+    assert all("--delete-branch" in c and "새 리포트 #9로 대체되어 닫습니다" in c for c in closes)
+    bad = mj.default_pr_closer("not a url", sh=sh)
+    assert bad["closed"] == [] and bad["errors"]
+    assert mj.default_pr_closer("https://x/pull/1", sh=lambda *a, **k: _CP(rc=1, err="e"))["closed"] == []
+
+
+def _accepted_run(tmp_path, **kw):
+    return _run(tmp_path, _fixture_root(tmp_path),
+                claude_runner=lambda *a, **k: {"status": "ok", "output": good_output()},
+                slack_cfg=("xoxb", "U1"), slack_sender=lambda t, p: {"ok": True}, **kw)
+
+
+def test_run_closes_old_prs_only_for_newly_created(tmp_path):
+    seen = []
+    res = _accepted_run(tmp_path, pr_creator=lambda *a: {"status": "created", "url": "https://x/pull/9"},
+                        pr_closer=lambda url: seen.append(url) or {"closed": [7, 5], "errors": []})
+    assert seen == ["https://x/pull/9"] and res["closed_prs"] == [7, 5]
+    seen.clear()
+    (tmp_path / "second").mkdir()
+    _accepted_run(tmp_path / "second", pr_creator=lambda *a: {"status": "exists", "url": "https://x/pull/9"},
+                  pr_closer=lambda url: seen.append(url) or {})
+    assert seen == []
+
+
+def test_run_tolerates_pr_closer_failure(tmp_path):
+    def boom(url):
+        raise RuntimeError("gh down")
+
+    res = _accepted_run(tmp_path, pr_creator=lambda *a: {"status": "created", "url": "https://x/pull/9"},
+                        pr_closer=boom)
+    assert res["status"] == "accepted" and res["slack_status"] == "sent"
+    assert "gh down" in res["close_errors"][0]
