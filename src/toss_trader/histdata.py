@@ -362,6 +362,28 @@ def _cache_path(symbol: str) -> Path:
     return CACHE_DIR / f"{safe}.json"
 
 
+# 한 프로세스 안에서 차단(429/403)·연결 불가로 확인된 소스는 이후 심볼에서 건너뛴다.
+# 윈도우 가정 IP 처럼 세 소스가 모두 막힌 환경에서 심볼마다 재시도·타임아웃을 다시 기다리면
+# 175개 유니버스 갱신이 7시간 넘게 걸렸다(2026-12-08 실측). 실패는 프로세스 수명 동안만 기억.
+_BLOCKED_SOURCES: set[str] = set()
+
+
+def _is_source_blocked_error(exc: BaseException) -> bool:
+    """소스 단위로 막혔다고 볼 오류인가(심볼 고유 오류—404·빈 응답—는 제외)."""
+    e: BaseException | None = exc
+    while e is not None:
+        if isinstance(e, urllib.error.HTTPError):
+            return e.code in (403, 429)
+        if isinstance(e, (urllib.error.URLError, TimeoutError)):
+            return True
+        e = e.__cause__ or e.__context__
+    return False
+
+
+def reset_blocked_sources() -> None:
+    _BLOCKED_SOURCES.clear()
+
+
 def fetch_symbol(symbol: str, *, force: bool = False, prefer: str = "yahoo") -> dict:
     """심볼의 원시 rows를 캐시에 확보하고 캐시 dict를 반환.
 
@@ -378,6 +400,9 @@ def fetch_symbol(symbol: str, *, force: bool = False, prefer: str = "yahoo") -> 
     rows: list[dict] = []
     source = ""
     for src in order:
+        if src in _BLOCKED_SOURCES:
+            errors.append(f"{src}: 이번 실행에서 차단·연결 불가로 건너뜀")
+            continue
         try:
             if src == "yahoo":
                 rows = _fetch_yahoo_daily(symbol)
@@ -390,6 +415,8 @@ def fetch_symbol(symbol: str, *, force: bool = False, prefer: str = "yahoo") -> 
                 break
         except Exception as e:  # noqa: BLE001
             errors.append(f"{src}: {type(e).__name__}: {e}")
+            if _is_source_blocked_error(e):
+                _BLOCKED_SOURCES.add(src)
     if not rows:
         raise HistDataError(f"{symbol}: 모든 소스 실패 → " + " | ".join(errors))
 
