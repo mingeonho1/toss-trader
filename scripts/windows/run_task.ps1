@@ -17,6 +17,37 @@ $tok = & gh auth token -u mingeonho1 2>$null
 if ($LASTEXITCODE -eq 0 -and $tok) { $env:GH_TOKEN = "$tok".Trim() }
 else { Add-Content 'data\gh_account.err.log' "$(Get-Date -Format o) [$Job] gh mingeonho1 토큰 없음 — gh auth login 필요" -Encoding UTF8 }
 
+# 자동 갱신: 실행 전에 origin/main 을 fast-forward 로 받아 온다(머지된 코드가 이 PC 에 반영되도록).
+# - main 브랜치가 아니거나, reports\ 밖에 손으로 고친 추적 파일이 있으면 건드리지 않고 기록만 남긴다.
+# - reports\*.md 는 매 실행이 다시 만드는 산출물이라, 백업 → 원복 → 갱신 → 백업본을 다시 덮어써 최신 결과를 지킨다.
+# - 어떤 경우에도 작업 자체는 계속 실행한다(갱신 실패가 스케줄 작업을 막지 않음).
+function Update-Repo {
+    $log = 'data\auto_update.log'
+    function Note($m) { Add-Content $log "$(Get-Date -Format o) [$Job] $m" -Encoding UTF8 }
+    $branch = (& git rev-parse --abbrev-ref HEAD 2>$null | Out-String).Trim()
+    if ($branch -ne 'main') { Note "skip: 현재 브랜치 '$branch'"; return }
+    & git fetch -q origin main 2>$null
+    if ($LASTEXITCODE -ne 0) { Note 'skip: git fetch 실패'; return }
+    $head = (& git rev-parse HEAD | Out-String).Trim()
+    $remote = (& git rev-parse origin/main | Out-String).Trim()
+    if ($head -eq $remote) { return }
+    $dirty = @(& git status --porcelain --untracked-files=no | ForEach-Object { $_.Substring(3) })
+    $manual = @($dirty | Where-Object { $_ -notlike 'reports/*' })
+    if ($manual.Count -gt 0) { Note "skip: reports 밖 수정 파일 있음 → $($manual -join ', ')"; return }
+    $bk = Join-Path 'data' ("_update_backup\" + (Get-Date -Format 'yyyyMMdd_HHmmss'))
+    foreach ($f in $dirty) {
+        $dst = Join-Path $bk $f; New-Item -ItemType Directory -Force (Split-Path -Parent $dst) | Out-Null
+        Copy-Item $f $dst -Force
+    }
+    if ($dirty.Count -gt 0) { & git checkout -- reports/ 2>$null }
+    & git merge -q --ff-only origin/main 2>$null
+    $ok = ($LASTEXITCODE -eq 0)
+    foreach ($f in $dirty) { Copy-Item (Join-Path $bk $f) $f -Force }
+    if ($ok) { Note "updated: $($head.Substring(0,7)) → $($remote.Substring(0,7)) (산출물 $($dirty.Count)개 보존)" }
+    else { Note "fail: ff-only 병합 실패 — 그대로 $($head.Substring(0,7)) 에서 실행" }
+}
+Update-Repo
+
 switch ($Job) {
     'dca' {
         $out = 'data\launchd.out.log'; $err = 'data\launchd.err.log'
