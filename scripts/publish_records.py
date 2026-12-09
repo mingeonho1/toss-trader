@@ -62,13 +62,32 @@ SECRET_PATTERNS = [
 ]
 
 
+def git_argv(*args: str, cwd: Path = ROOT) -> list[str]:
+    """git 명령줄. 발행 워크트리(WT)에서는 그 경로만 safe.directory 로 신뢰한다.
+
+    2026-12-08 Windows: 관리자 권한 수동 실행이 `data/_publish/.git` 을 BUILTIN/Administrators
+    소유로 만들어, 이후 일반 사용자 스케줄 작업의 `git add -A` 가 'dubious ownership'(rc=128)으로
+    매일 실패했다(paper-log 12-09·12-10 미발행). WT 는 이 스크립트가 만든 gitignore 영역이라
+    명령줄 한정(-c, 전역 설정 불변)으로 그 경로 하나만 예외 처리한다.
+    """
+    pre: list[str] = []
+    if Path(cwd).resolve() == WT.resolve():
+        pre = ["-c", f"safe.directory={WT.resolve().as_posix()}"]
+    return ["git", *pre, *args]
+
+
 def _git(*args: str, cwd: Path = ROOT, check: bool = True) -> subprocess.CompletedProcess:
     env = dict(os.environ)
     # launchd의 최소 PATH에서도 자격증명 헬퍼(gh)가 보이게 한다.
     env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + env.get("PATH", "/usr/bin:/bin")
     env.setdefault("GIT_TERMINAL_PROMPT", "0")
-    return subprocess.run(["git", *args], cwd=cwd, env=env, check=check,
+    proc = subprocess.run(git_argv(*args, cwd=cwd), cwd=cwd, env=env, check=False,
                           capture_output=True, text=True, timeout=120)
+    if check and proc.returncode != 0:
+        # 로그에 rc 만 남아 원인(소유권·락 등)을 못 봤다 → git stderr 를 예외 메시지에 싣는다.
+        raise RuntimeError(f"git {' '.join(args)} rc={proc.returncode}: "
+                           f"{(proc.stderr or '').strip()[-300:]}")
+    return proc
 
 
 def ensure_worktree() -> None:

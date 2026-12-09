@@ -324,14 +324,18 @@ def default_codex_runner(prompt: str, schema: Mapping[str, Any], *, model: str =
         schema_path.write_text(json.dumps(schema), encoding="utf-8")
         argv = [codex, "exec", "-m", model, "--sandbox", "read-only",
                 "--skip-git-repo-check", "--ephemeral",
-                "--output-schema", str(schema_path), "-o", str(out_path), prompt]
+                "--output-schema", str(schema_path), "-o", str(out_path), "-"]
+        # 프롬프트는 인자가 아니라 stdin("-")으로 넘긴다. Windows 는 명령줄 상한(CreateProcess 32,767자,
+        # npm shim .cmd 경유 시 cmd.exe 8,191자)이 있어 번들 프롬프트를 argv 로 넘기면
+        # WinError 206(파일 이름이나 확장명이 너무 깁니다)으로 떨어졌다(2026-12-10 관측).
         # codex 는 `#!/usr/bin/env node` 스크립트다. launchd 의 최소 PATH(/usr/bin:/bin)에선 node 를
         # 못 찾아 매일 판사가 'unavailable' 로 떨어졌다(2026-09-29 관측) → Homebrew 경로를 앞에 붙인다.
         env = dict(os.environ)
         if os.name != "nt":
             env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + env.get("PATH", "/usr/bin:/bin")
         try:
-            proc = subprocess.run(argv, cwd=str(ROOT), capture_output=True, text=True,
+            proc = subprocess.run(argv, cwd=str(ROOT), input=prompt, capture_output=True,
+                                  text=True, encoding="utf-8", errors="replace",
                                   timeout=timeout, env=env)
         except subprocess.TimeoutExpired:
             return {"status": "error", "raw": None,

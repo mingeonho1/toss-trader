@@ -1,56 +1,67 @@
-# 에이전트 팀 사이클 요약 — 2026-12-09 (weekly-sat)
+# 에이전트 팀 사이클 요약: 2026-12-10 (weekly-sat 인자, LLM 판사 게이트 킥으로 실행)
 
-- 브랜치: `loop/2026-12-09` · 결정 메모: `docs/loop/decisions/2026-12-09.md`
-- **주문 없음 · 자동화 설치·변경 없음 · 실운영 체크아웃 수정 없음 · `decision_rules.md` 수정 없음.** 실계좌 전환은 사용자 승인 사항입니다.
+- 브랜치: `loop/2026-12-10`
+- 결정 메모: `docs/loop/decisions/2026-12-10.md`
+- 이번 사이클에서 하지 않은 것: 주문, 자동화 설치·변경, 실운영 체크아웃 수정, `decision_rules.md` 수정. 실계좌 전환은 사용자 승인 사항입니다.
 
-## 1. 관측
+## 1. 관측: 운영 장애가 최우선
 
-- paper-log 최신 세션은 여전히 **12-07(n=50)**입니다. 12-08 `decision_latest`는 Windows로 옮긴 뒤(#19) 처음 수동으로 돌린 결과(17:36 KST)이고, 내용은 직전 사이클과 같습니다. 상태 전이 0건, CANDIDATE 0건, DEMOTED 8개 그대로입니다.
-- 세션 12-08은 06:25 스케줄 직후라 아직 도착하지 않았습니다. 지연으로 보고 있고, 장부가 멈춘 것으로 판단하지 않았습니다. **07:00 KST 이후에도 없으면** 작업 스케줄러 실행 기록을 확인해야 합니다.
-- 요청 5건(hibeta 4종은 G1, `lrs200_tqqq`는 G2)은 모두 재방출입니다. 새 요청은 없습니다. G3과 LLM 감사 병합 요청이 빠진 것은 LLM 판사가 동작하지 않았기 때문입니다.
+### paper-log가 12-08 17:38 KST 이후 멈췄습니다
 
-## 2. 판단 변화 (페이퍼 근거)
+- 상황: 세션 12-08·12-09의 기록이 올라가지 않았습니다.
+- 원인: 12-08 17시대에 관리자 권한으로 수동 실행을 했습니다. 이때 메인 체크아웃의 `data/_publish/.git` 소유자가 `BUILTIN/Administrators`로 바뀌었습니다.
+- 결과: 그 뒤 일반 사용자 권한으로 도는 스케줄 작업(12-08 17:19, 12-09 06:25, 12-10 06:25)에서 `publish_records`가 실패했습니다. git이 `git add -A`를 `detected dubious ownership`(rc=128)으로 거부했습니다.
+- 데이터: 스코어보드는 정상으로 돌았고(ok=11), 장부는 로컬에서 12-09 세션(n=52)까지 쌓였습니다. 잃은 데이터는 없습니다. 발행이 복구되면 밀린 분량이 한 번에 올라갑니다.
 
-- **실계좌 추천 없음, 기본 DCA 유지.** 편입 0, 퇴출 0입니다. 직전과 같은 세션이라 판단을 바꿀 근거가 없습니다.
+### LLM 판사가 여전히 unavailable입니다. 다만 원인이 바뀌었습니다
 
-## 3. 운영 수정 (신규 결함)
+- 오류: `WinError 206`(파일 이름이나 확장명이 너무 깁니다).
+- 바뀐 점: codex가 설치되어 이제 발견됩니다. 그래서 U14는 사실상 해소됐습니다.
+- 남은 문제: 프롬프트를 명령줄 인자(argv)로 넘겨서 Windows 명령줄 길이 상한을 넘습니다.
 
-- **LLM 판사 unavailable** (`FileNotFoundError: [WinError 2]`, 12-08 Windows 첫 실행)
-  - 원인 ①: 이 Windows PC의 PATH에 codex CLI가 없습니다. `codex`, `codex.cmd`, `codex.exe` 모두 찾지 못했습니다.
-  - 원인 ②: 코드가 맥 Homebrew 경로를 고정해 두었고, `shell=False`로 확장자 없는 `codex`를 호출합니다. 그래서 npm shim(`.cmd`)을 찾지 못합니다.
-  - 수정: `scripts/loop/llm_judge.py`에 `resolve_codex_bin()`을 추가했습니다.
-    - `shutil.which`가 PATHEXT로 경로를 해석합니다.
-    - 맥 경로는 Windows가 아닐 때만 씁니다.
-    - codex가 없으면 "미설치/PATH 없음"이라는 오류를 명시적으로 냅니다.
-    - Windows에서는 Homebrew PATH를 앞에 붙이지 않습니다.
-    - `--sandbox read-only`는 유지했습니다.
-  - 회귀 테스트 3개를 추가했습니다(`tests/test_llm_judge.py`). 해당 파일 24개가 통과했습니다(unittest).
-  - **codex를 설치해야 실제로 복구됩니다(U14).**
+## 2. 판단 변화 (근거: 로컬 `decision_latest`, 세션 12-09, n=52)
 
-## 4. 실험·정찰·준법·감사
+- **실계좌 추천은 없습니다. 기본 DCA를 유지합니다.** 편입 0, 퇴출 0, 상태 전이 0입니다.
+- 관찰 선두가 `ep_gap_swing`에서 `mom_top5_ndx`로 바뀌었습니다.
+  - `mom_top5_ndx`: 누적 +3.90%, vs QQQ +16.02%, z 0.79.
+  - 첫 거래라 표본이 극히 작습니다. 추천이 아닙니다.
+- WARMUP 신규 4종(n=2): `dualmom_trend_ndx`, `hi52_mom_ndx`, `lowvol_ndx`, `resid_mom_ndx`.
+- DEMOTED 8개는 그대로입니다. 요청 6건은 hibeta 5종(G1)과 `lrs200_tqqq`(G2)의 재방출입니다.
+- 감시 대상:
+  - `rsi2_tqqq`: DD비 0.99.
+  - `buffer_hibeta`: DD비 0.94.
 
-- 정찰은 생략했습니다. 마지막 정찰(intel)이 12-08로 1일 전입니다.
-- 실험·감사도 없습니다. PASS/CONDITIONAL 결과가 없었습니다.
-- risk-officer도 생략했습니다. 주문 경로, 자동화, 허용목록에 변경이 없습니다.
-- R6-b 재시도 #3은 일정대로 12-10에 실행합니다.
+## 3. 운영 수정 (이번 PR)
 
-## 5. 되돌려 보낸 횟수·사유: 0회
+| 파일 | 수정 | 테스트 |
+|---|---|---|
+| `scripts/publish_records.py` | 발행 워크트리 경로 하나만 명령줄 `-c safe.directory=`로 신뢰합니다. 전역 설정과 허용목록은 바꾸지 않습니다. git이 실패하면 stderr를 예외 메시지에 싣습니다. | `tests/test_publish_records.py` 4개 |
+| `scripts/loop/llm_judge.py` | codex 프롬프트를 stdin(`exec ... -`)으로 넘기고 `encoding=utf-8`을 씁니다. `--sandbox read-only`는 유지합니다. | `tests/test_llm_judge.py` +1 |
+
+- risk-officer 판정은 **APPROVE**입니다. 주문 경로, 허용목록, 비밀정보 검사에는 영향이 없습니다.
+
+## 4. 실험·정찰·감사
+
+- 정찰: 생략했습니다. 마지막 intel이 12-08입니다.
+- 실험·감사: 없습니다. PASS 또는 CONDITIONAL 판정이 하나도 없었습니다.
+- R6-b 재시도 #3(12-10 예정): 실행하지 못했습니다. U12가 아직 미해결이고, 이 세션에서는 python을 실행할 수 없었습니다. 마감은 12-16이고 다음 사이클에서 판단합니다.
+
+## 5. 되돌려 보낸 횟수: 0회
 
 ## 6. 통합 게이트
 
-- `verify.py --changed` 통과, `verify.py --all` 통과(차단 0건, 기존 F11 경고만).
-- 전체 pytest는 **이 PC에서 돌릴 수 없었습니다.**
-  - 루프 워크트리에 `.venv`가 없고, 시스템 Python에 pytest가 설치돼 있지 않습니다.
-  - unittest로 대신 돌린 결과: 356개 중 38개는 `No module named pytest` 오류였습니다.
-  - 실패 2개는 이번 변경과 관계없는 Windows 환경 문제입니다.
-    - `test_agentloop_runner` 락 테스트: bash에서 git 저장소를 찾지 못했습니다.
-    - `test_scoreboard` 날짜: 타임존이 하루 어긋났습니다.
-- → 게이트는 **PR의 GitHub CI(ubuntu, `pytest -m "not network"` + `verify --all`)**로 판정합니다. CI가 초록일 때만 squash merge합니다(M3).
+- 이 세션에서는 python 실행(pytest, `verify.py`)이 권한 승인 대기로 막혔습니다. 그래서 **로컬 게이트를 돌리지 못했습니다.**
+- 대신 PR의 GitHub CI(pytest와 `verify --all`)로 판정합니다. CI가 초록일 때만 squash merge합니다.
 
-## 7. 사용자 결정 필요
+## 7. 사용자 결정·조치 필요
 
-- **U14 (신규)**: Windows에 codex CLI를 설치하고 로그인해 주세요(예: `npm i -g @openai/codex` → `codex login`). 그 전까지 LLM 판사는 매일 unavailable입니다. 결정론 판단은 그대로 유지됩니다.
-- **U12 (기한 12-10, 내일)**: 루프가 토스 일봉을 받아올 경로를 정해 주세요. 정해지지 않으면 R6-b는 BLOCKED로 마감합니다.
-- **M2**: `llm_judge`의 긴급 kick이 `launchctl` 기반이라 Windows에서 동작하지 않습니다. `schtasks`로 옮기려면 승인이 필요합니다.
-- **M3**: 루프 워크트리용 Python 환경(.venv 링크 또는 pytest 설치)이 필요합니다.
-- U8+F16, U13, U4(iii)(12-16 전)는 그대로 미결입니다.
+- **U15 (즉시 복구, 권장)**: 관리자가 아닌 PowerShell에서 아래를 실행해 주세요.
+  - `git config --global --add safe.directory C:/Users/mingh/github/toss-trader/data/_publish`
+  - 더 확실하게 하려면 `data/_publish`와 `.git/worktrees/_publish`의 소유권을 mingh로 되돌려 주세요.
+  - 폴더 ACL이 관리자 전용이면 코드 수정만으로는 복구되지 않습니다.
+- **U16**: 앞으로 스코어보드나 발행을 수동으로 실행할 때 관리자 권한을 쓰지 말아 주세요.
+- **M6**: 루프 세션에서 python(pytest, `verify.py`) 실행을 허용해 주세요. 허용 목록에 추가하는 방식입니다. 이게 없으면 로컬 게이트와 실험을 돌릴 수 없습니다.
+- **M4 / M5 (다음 사이클)**:
+  - M4: 발행이 실패하면 경보를 냅니다.
+  - M5: 실제로는 unavailable인데 `llm_judge` 단계가 ok로 찍히는 문제를 고칩니다.
+- U12(R6-b 마감 12-16), U8+F16, U13, U4(iii)는 아직 미결입니다.
