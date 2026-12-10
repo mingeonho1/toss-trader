@@ -1622,6 +1622,66 @@
           "E": null
         }
       }
+    },
+    {
+      "ts": "2026-12-08T21:26:08.974359+00:00",
+      "date": "2026-12-09",
+      "prices": {
+        "QQQ": 648.86,
+        "QLD": 71.1
+      },
+      "portfolios": {
+        "lifecycle_sleeve": {
+          "equity": 161.77979207369904,
+          "contributed": 205.0,
+          "E": 2.0
+        },
+        "dca_qqq": {
+          "equity": 184.07420905479617,
+          "contributed": 205.0,
+          "E": null
+        }
+      }
+    },
+    {
+      "ts": "2026-12-09T21:26:09.447763+00:00",
+      "date": "2026-12-10",
+      "prices": {
+        "QLD": 72.06,
+        "QQQ": 653.18
+      },
+      "portfolios": {
+        "lifecycle_sleeve": {
+          "equity": 163.96416057427223,
+          "contributed": 205.0,
+          "E": 2.0
+        },
+        "dca_qqq": {
+          "equity": 185.29974396697557,
+          "contributed": 205.0,
+          "E": null
+        }
+      }
+    },
+    {
+      "ts": "2026-12-10T21:26:05.174031+00:00",
+      "date": "2026-12-11",
+      "prices": {
+        "QQQ": 630.79,
+        "QLD": 67.09
+      },
+      "portfolios": {
+        "lifecycle_sleeve": {
+          "equity": 152.65550281609663,
+          "contributed": 205.0,
+          "E": 2.0
+        },
+        "dca_qqq": {
+          "equity": 178.94795538278655,
+          "contributed": 205.0,
+          "E": null
+        }
+      }
     }
   ],
   "portfolios": {

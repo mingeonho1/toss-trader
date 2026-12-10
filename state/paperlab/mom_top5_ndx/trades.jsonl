@@ -1,0 +1,10 @@
+{"book": "unit", "dt": "2026-12-08", "symbol": "MU", "side": "BUY", "qty": 0.30038337217169064, "price": 665.15, "fee": 0.19, "realized": 0.0}
+{"book": "unit", "dt": "2026-12-08", "symbol": "INTC", "side": "BUY", "qty": 3.6120401337792645, "price": 55.315, "fee": 0.19, "realized": 0.0}
+{"book": "unit", "dt": "2026-12-08", "symbol": "AMD", "side": "BUY", "qty": 0.4769608569826425, "price": 418.9023, "fee": 0.19, "realized": 0.0}
+{"book": "unit", "dt": "2026-12-08", "symbol": "MRVL", "side": "BUY", "qty": 1.3623346515750716, "price": 146.66, "fee": 0.19, "realized": 0.0}
+{"book": "unit", "dt": "2026-12-08", "symbol": "FTNT", "side": "BUY", "qty": 1.082633432674072, "price": 184.55, "fee": 0.19, "realized": 0.0}
+{"book": "real", "dt": "2026-12-08", "symbol": "MU", "side": "BUY", "qty": 0.010824626024205067, "price": 665.15, "fee": 0.0, "realized": 0.0}
+{"book": "real", "dt": "2026-12-08", "symbol": "INTC", "side": "BUY", "qty": 0.130163608424478, "price": 55.315, "fee": 0.0, "realized": 0.0}
+{"book": "real", "dt": "2026-12-08", "symbol": "AMD", "side": "BUY", "qty": 0.017187778630005136, "price": 418.9023, "fee": 0.0, "realized": 0.0}
+{"book": "real", "dt": "2026-12-08", "symbol": "MRVL", "side": "BUY", "qty": 0.04909314059729988, "price": 146.66, "fee": 0.0, "realized": 0.0}
+{"book": "real", "dt": "2026-12-08", "symbol": "FTNT", "side": "BUY", "qty": 0.039013817393660256, "price": 184.55, "fee": 0.0, "realized": 0.0}
