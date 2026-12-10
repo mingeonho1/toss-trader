@@ -217,6 +217,38 @@ class MomStaleFilterTest(unittest.TestCase):
         self.assertNotIn("STALE", w)
         self.assertNotIn("STALE", st["weights"])
 
+    # ── 감사 2026-12-11: 정체 가격으로 뽑힌 바스켓이 갭필 뒤에도 한 달 유지되던 결함 ──
+    def test_legacy_cache_without_selected_asof_recomputed(self) -> None:
+        # 구버전 상태(selected_asof 없음): 바스켓 구성원이 지금은 전부 신선해도 다시 계산한다.
+        strat = MomTop5Ndx(["A", "B", "C", "D", "E", "F", "STALE"])
+        hist = self._hist(stale_lag=0)
+        today = hist["A"][-1].dt
+        st = {"period": [today.year, today.month],
+              "weights": {s: 0.2 for s in ["A", "B", "C", "D", "E"]}}   # 정체가로 뽑혔던 바스켓
+        w = strat.decide(hist, st)
+        self.assertEqual(set(w), {"STALE", "F", "E", "D", "C"})
+        self.assertEqual(st["selected_asof"], today.isoformat())
+        self.assertEqual(st["stale_at_select"], [])
+
+    def test_symbol_stale_at_select_becoming_fresh_triggers_reselect(self) -> None:
+        strat = MomTop5Ndx(["A", "B", "C", "D", "E", "F", "STALE"])
+        st: dict = {}
+        w1 = strat.decide(self._hist(stale_lag=10), st)
+        self.assertNotIn("STALE", w1)
+        self.assertEqual(st["stale_at_select"], ["STALE"])
+        w2 = strat.decide(self._hist(stale_lag=0), st)                  # 같은 달, 갭필 완료
+        self.assertIn("STALE", w2)
+        self.assertEqual(st["stale_at_select"], [])
+
+    def test_persistently_stale_symbol_keeps_monthly_cache(self) -> None:
+        # 계속 멈춘 심볼(상장폐지 등)은 매일 재선정을 일으키지 않는다 → 월간 회전율 유지.
+        strat = MomTop5Ndx(["A", "B", "C", "D", "E", "F", "STALE"])
+        hist = self._hist(stale_lag=10)
+        st: dict = {}
+        strat.decide(hist, st)
+        st["weights"] = {s: 0.2 for s in ["A", "B", "C", "D", "E"]}      # 캐시 표식
+        self.assertEqual(set(strat.decide(hist, st)), {"A", "B", "C", "D", "E"})
+
 
 if __name__ == "__main__":
     unittest.main()

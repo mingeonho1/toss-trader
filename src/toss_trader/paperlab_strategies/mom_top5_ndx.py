@@ -56,12 +56,22 @@ class MomTop5Ndx(Strategy):
 
         period = [today.year, today.month]
         cached = state.get("weights")
-        if state.get("period") == period and cached and all(fresh(k) for k in cached):
+        # 캐시 재사용은 "선정 시점에 후보 전원이 신선했던" 바스켓만. 2026-12-11 감사: 12-01 바스켓이
+        # 09-23 에 멈춘 INTC 가격으로 뽑혔는데, 월중 갭필로 INTC 가 신선해지자 아래 fresh 검사를
+        # 통과해 잘못된 바스켓이 한 달 내내 유지됐다. selected_asof 가 없는(구버전) 상태이거나, 선정 때
+        # 정체로 빠졌던 후보가 그 뒤 신선해졌으면 재사용하지 않고 다시 계산한다. 계속 멈춰 있는
+        # 심볼(상장폐지 등)은 재선정을 일으키지 않는다 → 월간 회전율 유지(파라미터 252/21/top5/월간 불변).
+        if (state.get("period") == period and cached and state.get("selected_asof")
+                and not any(fresh(s) for s in state.get("stale_at_select") or [])
+                and all(fresh(k) for k in cached)):
             return {k: float(v) for k, v in cached.items()}
 
         scores: list[tuple[float, str]] = []
+        stale: list[str] = []
         for s in self._universe:
             if not fresh(s):
+                if history.get(s):
+                    stale.append(s)   # 데이터는 있는데 멈춘 심볼 — 갭필되면 재선정
                 continue          # 멈춘 캐시(예: INTC 09-22) → 영원히 미체결 pending 방지
             hist = history.get(s, [])
             closes = [c.close for c in hist]
@@ -80,4 +90,6 @@ class MomTop5Ndx(Strategy):
         weights = {s: 1.0 / len(picks) for s in picks} if picks else {}
         state["period"] = period
         state["weights"] = weights
+        state["selected_asof"] = today.isoformat()
+        state["stale_at_select"] = stale
         return dict(weights)

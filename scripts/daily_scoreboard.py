@@ -66,6 +66,9 @@ PAPERLAB_STATE_DIR = DATA / "paperlab"
 DECISION_LATEST = REPORTS / "decision_latest.md"
 LOOP_REQUESTS = DATA / "loop" / "requests.jsonl"
 LLM_JUDGMENTS = DATA / "loop" / "llm_judgments.jsonl"
+# paper-log 발행 결과(로컬 전용 — publish_records 허용목록에 없음). 발행은 대시보드를 쓴 **뒤**에
+# 돌기 때문에, 실패는 다음 실행의 대시보드·이력에서 드러낸다(12-08~12-10 무음 정지 재발 방지).
+PUBLISH_STATUS = DATA / "loop" / "publish_status.json"
 
 # 포워드 장부가 실제로 마크투마켓에 쓰는 심볼(forward_paper 유니버스 + lifecycle 의 QLD).
 # refresh_closes 는 오직 이 심볼들만 정중히 갱신한다(불필요한 요청 회피).
@@ -252,6 +255,41 @@ def llm_judge_warning(path: Path = LLM_JUDGMENTS) -> str:
     if last.get("llm_status") != "unavailable":
         return ""
     return f"판사 미작동: {str(last.get('unavailable_reason') or '사유 미상')[:120]}"
+
+
+def record_publish_result(pub: "StepResult", path: Path = PUBLISH_STATUS,
+                          now_utc: datetime | None = None) -> dict[str, Any]:
+    """발행 단계 결과를 로컬 상태 파일에 누적(연속 실패 횟수·마지막 성공 시각·마지막 오류)."""
+    prev = _load_json(path)
+    prev = prev if isinstance(prev, dict) else {}
+    stamp = (now_utc or _now_utc()).astimezone(KST).isoformat(timespec="seconds")
+    if pub.status == "ok":
+        state = {"last_ok": stamp, "consecutive_failures": 0, "last_error": ""}
+    else:
+        err = _tail(pub.stderr, 2) or pub.detail or "사유 미상"
+        if "dubious ownership" in err:
+            err += " → 힌트: data/_publish 소유권(관리자 실행) 확인"
+        state = {"last_ok": prev.get("last_ok"),
+                 "consecutive_failures": int(prev.get("consecutive_failures") or 0) + 1,
+                 "last_error": err[:300], "last_failed": stamp}
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+    except OSError:
+        pass
+    return state
+
+
+def publish_warning(path: Path = PUBLISH_STATUS) -> str:
+    """직전 발행이 실패 중이면 경고 문구(없으면 ""). 발행 실패가 ok/실패 집계에 안 잡히던 공백을 메운다."""
+    state = _load_json(path)
+    if not isinstance(state, dict):
+        return ""
+    n = int(state.get("consecutive_failures") or 0)
+    if n <= 0:
+        return ""
+    return (f"paper-log 발행 {n}회 연속 실패 (마지막 성공 {state.get('last_ok') or '기록 없음'}): "
+            f"{str(state.get('last_error') or '사유 미상')[:200]}")
 
 
 def _tail(text: str, n: int) -> str:
@@ -641,6 +679,7 @@ def render_dashboard(ctx: dict[str, Any]) -> str:
         "- 읽기 전용 · 주문 없음 · 멱등(같은 날 여러 번 실행해도 이력 중복 없음).",
         f"- 단계: ok {n_ok} / 실패 {n_fail} / 스킵 {n_skip}.",
         f"- 변경 이력: `{changelog}`",
+        *([f"- ⚠️ **{ctx['publish_warning']}**"] if ctx.get("publish_warning") else []),
         "",
         "## 단계 상태",
         "",
@@ -1111,7 +1150,8 @@ def run_scoreboard(*, offline: bool = False, now_utc: datetime | None = None,
                    history_path: Path = HISTORY_FILE,
                    fp_state: Path = FP_STATE, lc_state: Path = LC_STATE,
                    trades_path: Path = SHADOW_TRADES,
-                   creds: bool | None = None) -> dict[str, Any]:
+                   creds: bool | None = None,
+                   publish_status_path: Path = PUBLISH_STATUS) -> dict[str, Any]:
     now_utc = now_utc or _now_utc()
     et_now = _et(now_utc)
     api_note = ""
@@ -1187,6 +1227,7 @@ def run_scoreboard(*, offline: bool = False, now_utc: datetime | None = None,
         "generated": generated, "mode": mode, "et": et_now.isoformat(timespec="minutes"),
         "steps": results, "books": books, "intraday": intraday,
         "dca_plan": dca, "tax": tax, "changelog": changelog,
+        "publish_warning": "" if offline else publish_warning(publish_status_path),
     }
     report = render_dashboard(ctx)
     report_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1205,6 +1246,8 @@ def run_scoreboard(*, offline: bool = False, now_utc: datetime | None = None,
         "dca_available": bool(dca), "tax_available": bool(tax),
         "changelog": changelog,
     }
+    if ctx["publish_warning"]:
+        record["publish_warning"] = ctx["publish_warning"]
     upsert_history(record, history_path)
 
     return {"report": str(report_path), "history": str(history_path),
@@ -1255,6 +1298,10 @@ def main(argv: list[str] | None = None) -> int:
                                                     str(SCRIPTS / "publish_records.py")],
                                 timeout=180.0))
         print(f"publish_records: {pub.status} {(pub.stdout if pub.status == 'ok' else pub.detail or pub.stderr).strip()[-300:]}")
+        state = record_publish_result(pub)
+        if pub.status != "ok":
+            print(f"⚠️ paper-log 발행 실패 {state['consecutive_failures']}회 연속: "
+                  f"{state['last_error']}", file=sys.stderr)
     return 0
 
 

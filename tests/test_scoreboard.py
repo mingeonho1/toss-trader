@@ -79,6 +79,54 @@ class LlmJudgeWarningTest(unittest.TestCase):
             self.assertEqual(sb.llm_judge_warning(Path(d) / "none.jsonl"), "")
 
 
+class PublishFailureAlertTest(unittest.TestCase):
+    """12-08~12-10 paper-log 발행이 3일간 무음 정지한 사고의 회귀 방지."""
+
+    def _fail_pub(self, stderr: str) -> "sb.StepResult":
+        return sb.StepResult("publish_records", "failed", detail="rc=1: CalledProcessError",
+                             returncode=1, stderr=stderr)
+
+    def test_consecutive_failures_accumulate_and_reset_on_success(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "loop" / "publish_status.json"
+            self.assertEqual(sb.publish_warning(p), "")               # 파일 없음 = 경고 없음
+            ok = sb.StepResult("publish_records", "ok", stdout="✅ 푸시 완료")
+            t0 = datetime(2026, 12, 8, 0, 0, tzinfo=timezone.utc)
+            sb.record_publish_result(ok, p, now_utc=t0)
+            self.assertEqual(sb.publish_warning(p), "")
+            err = "fatal: detected dubious ownership in repository at 'C:/x/_publish'"
+            sb.record_publish_result(self._fail_pub(err), p, now_utc=t0 + timedelta(days=1))
+            s2 = sb.record_publish_result(self._fail_pub(err), p, now_utc=t0 + timedelta(days=2))
+            self.assertEqual(s2["consecutive_failures"], 2)
+            self.assertEqual(s2["last_ok"], "2026-12-08T09:00:00+09:00")  # 마지막 성공 보존
+            warn = sb.publish_warning(p)
+            self.assertIn("2회 연속 실패", warn)
+            self.assertIn("dubious ownership", warn)
+            self.assertIn("소유권", warn)                              # 복구 힌트
+            sb.record_publish_result(ok, p, now_utc=t0 + timedelta(days=3))
+            self.assertEqual(sb.publish_warning(p), "")               # 성공하면 자가치유
+
+    def test_warning_is_rendered_in_dashboard_header(self) -> None:
+        report = sb.render_dashboard({
+            "generated": "g", "mode": "m", "et": "e", "steps": [], "books": [],
+            "intraday": sb.intraday_rule_stats([]), "dca_plan": [], "tax": [], "changelog": "cl",
+            "publish_warning": "paper-log 발행 3회 연속 실패 (마지막 성공 x): y"})
+        self.assertIn("- ⚠️ **paper-log 발행 3회 연속 실패", report)
+        plain = sb.render_dashboard({
+            "generated": "g", "mode": "m", "et": "e", "steps": [], "books": [],
+            "intraday": sb.intraday_rule_stats([]), "dca_plan": [], "tax": [], "changelog": "cl"})
+        self.assertNotIn("발행", plain)
+
+    def test_corrupt_status_file_is_ignored(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "publish_status.json"
+            p.write_text("[1, 2]", encoding="utf-8")
+            self.assertEqual(sb.publish_warning(p), "")
+            s = sb.record_publish_result(self._fail_pub(""), p)
+            self.assertEqual(s["consecutive_failures"], 1)
+            self.assertIn("CalledProcessError", s["last_error"])      # stderr 없으면 detail
+
+
 class TimeoutIsolationTest(unittest.TestCase):
     def test_timeout_is_captured_as_failed(self) -> None:
         step = sb.Step("slow", [sys.executable, "-c", "import time; time.sleep(5)"], timeout=0.3)
@@ -130,20 +178,29 @@ class RunScoreboardIntegrationTest(unittest.TestCase):
                 now_utc=now, creds=True,                     # creds=True → 캐시 시딩 스킵(격리)
                 steps=[_ok("dca_plan", "적립 매수 플랜: QQQ=$5.00"), _fail("forward_paper")],
                 report_path=d / "report.md", history_path=d / "hist.jsonl",
-                fp_state=fx["fp"], lc_state=fx["lc"], trades_path=fx["tr"])
+                fp_state=fx["fp"], lc_state=fx["lc"], trades_path=fx["tr"],
+                publish_status_path=d / "none.json")
             self.assertEqual(res["failed"], 1)
+            self.assertNotIn("publish_warning", sb.read_history(d / "hist.jsonl")[0])
             self.assertTrue((d / "report.md").exists())
             text = (d / "report.md").read_text(encoding="utf-8")
             self.assertIn("B0 Lump-sum ETF", text)           # 장부는 상태파일에서(단계 실패 무관)
             self.assertIn("Lifecycle sleeve", text)
             self.assertIn("적립 매수 플랜", text)             # dca 단계 stdout 반영
-            # 이력 멱등: 같은 now 로 재실행해도 1줄
+            # 이력 멱등: 같은 now 로 재실행해도 1줄. 직전 발행 실패는 대시보드·이력에 드러난다.
+            pub = d / "publish_status.json"
+            pub.write_text(json.dumps({"consecutive_failures": 2, "last_ok": "2026-09-26",
+                                       "last_error": "rc=128"}), encoding="utf-8")
             sb.run_scoreboard(now_utc=now, creds=True, steps=[_ok("x")],
                               report_path=d / "report.md", history_path=d / "hist.jsonl",
-                              fp_state=fx["fp"], lc_state=fx["lc"], trades_path=fx["tr"])
+                              fp_state=fx["fp"], lc_state=fx["lc"], trades_path=fx["tr"],
+                              publish_status_path=pub)
             hist = sb.read_history(d / "hist.jsonl")
             self.assertEqual(len(hist), 1)
             self.assertEqual(hist[0]["date"], "2026-09-27")
+            self.assertIn("2회 연속 실패", hist[0]["publish_warning"])
+            self.assertIn("paper-log 발행 2회 연속 실패",
+                          (d / "report.md").read_text(encoding="utf-8"))
 
 
 class ForwardBookExtractionTest(unittest.TestCase):

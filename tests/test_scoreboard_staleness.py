@@ -198,7 +198,8 @@ def _run_guard(tmp_path, monkeypatch, last_date: str, *, preseed_req=None, prese
     res = sb.run_scoreboard(offline=False, creds=False, now_utc=_kst_utc(2026, 9, 30),
                             steps=steps, report_path=tmp_path / "sb.md",
                             history_path=tmp_path / "hist.jsonl", fp_state=tmp_path / "fp.json",
-                            lc_state=tmp_path / "lc.json", trades_path=tmp_path / "tr.jsonl")
+                            lc_state=tmp_path / "lc.json", trades_path=tmp_path / "tr.jsonl",
+                            publish_status_path=tmp_path / "publish_status.json")
     return res, req, dec
 
 
