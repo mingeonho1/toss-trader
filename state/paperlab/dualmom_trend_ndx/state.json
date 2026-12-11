@@ -3,7 +3,7 @@
   "name": "dualmom_trend_ndx",
   "fill_on": "close",
   "start_date": "2026-12-08",
-  "last_date": "2026-12-10",
+  "last_date": "2026-12-11",
   "pending": {},
   "last_applied": null,
   "real_contributed": 0.0,
@@ -39,6 +39,11 @@
     ],
     [
       "2026-12-10",
+      1000.0,
+      36.0
+    ],
+    [
+      "2026-12-11",
       1000.0,
       36.0
     ]

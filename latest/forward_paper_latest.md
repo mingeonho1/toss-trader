@@ -1,7 +1,7 @@
 # Forward Paper Strategy Comparison
 
-- Generated: `2026-12-10T21:26:03.757994+00:00`
-- Session date: `2026-12-11`
+- Generated: `2026-12-11T21:26:04.290888+00:00`
+- Session date: `2026-12-12`
 - Real orders: none. These are virtual fills using current prices plus the cost model.
 - Cost model: roundtrip `70bps`
 - Purpose: operational validation and cost/turnover observation, not statistical ranking.
@@ -10,23 +10,23 @@
 
 | Symbol | Price | Freshness |
 |---|---:|---|
-| BIL | $91.48 | fresh |
+| BIL | $91.51 | fresh |
 | EFA | $98.50 | fresh |
-| GLD | $337.59 | fresh |
-| IEF | $91.49 | fresh |
-| IWM | $263.86 | fresh |
-| QQQ | $630.73 | fresh |
-| SCHD | $34.35 | fresh |
-| SPY | $702.33 | fresh |
+| GLD | $341.28 | fresh |
+| IEF | $91.70 | fresh |
+| IWM | $264.05 | fresh |
+| QQQ | $641.14 | fresh |
+| SCHD | $34.09 | fresh |
+| SPY | $707.05 | fresh |
 
 ## Portfolios
 
 | Strategy | Mode | Target | Equity | Money Return | TWR | Cash | Trades | Cost | MDD | Sharpe | Positions | Note |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|
-| Lump-sum ETF baseline QQQ60/SCHD25/GLD15 | buy_once | GLD:15%, QQQ:60%, SCHD:25% | $88.43 | -11.57% | -9.59% | $0.00 | 3 | $0.2991 | -12.62% | -1.77 | GLD $12.61 (-15.66%), QQQ $50.45 (-15.66%), SCHD $25.36 (+1.76%) |  |
-| Dual momentum top1 -> IEF | rebalance | IWM:100% | $86.47 | -13.53% | -12.07% | $0.00 | 3 | $0.8513 | -16.12% | -2.09 | IWM $86.47 (-5.75%) |  |
-| QQQ 200d regime filter -> IEF | rebalance | IEF:100% | $87.07 | -12.93% | -11.46% | $0.00 | 3 | $0.8237 | -18.57% | -1.54 | IEF $87.07 (-0.10%) |  |
-| SMA 20/60 trend top3 | rebalance | cash | $90.19 | -9.81% | -7.40% | $90.19 | 16 | $2.4400 | -9.21% | -3.36 | cash |  |
+| Lump-sum ETF baseline QQQ60/SCHD25/GLD15 | buy_once | GLD:15%, QQQ:60%, SCHD:25% | $89.21 | -10.79% | -8.79% | $0.00 | 3 | $0.2991 | -12.62% | -1.58 | GLD $12.75 (-14.74%), QQQ $51.29 (-14.27%), SCHD $25.17 (+0.99%) |  |
+| Dual momentum top1 -> IEF | rebalance | IWM:100% | $86.54 | -13.46% | -12.01% | $0.00 | 3 | $0.8513 | -16.12% | -2.06 | IWM $86.54 (-5.68%) |  |
+| QQQ 200d regime filter -> IEF | rebalance | IEF:100% | $87.27 | -12.73% | -11.26% | $0.00 | 3 | $0.8237 | -18.57% | -1.50 | IEF $87.27 (+0.12%) |  |
+| SMA 20/60 trend top3 | rebalance | cash | $90.19 | -9.81% | -7.40% | $90.19 | 16 | $2.4400 | -9.21% | -3.34 | cash |  |
 
 ## Latest Virtual Trades
 

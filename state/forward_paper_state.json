@@ -1,11 +1,8 @@
 {
   "version": 2,
   "created_at": "2026-09-28T03:10:07.126286+00:00",
-  "session_date": "2026-12-11",
-  "regular_market": {
-    "startTime": "2026-12-11T23:30:00.000+09:00",
-    "endTime": "2026-12-12T06:00:00.000+09:00"
-  },
+  "session_date": "2026-12-12",
+  "regular_market": null,
   "seed_usd": 100.0,
   "seed_krw": 0.0,
   "fx": 0.0,
@@ -337,9 +334,9 @@
       "initialized": true,
       "last_contribution_period": "2026-09",
       "signal": {
-        "period": "2026-12-11",
+        "period": "2026-12-12",
         "weights": {},
-        "asof": "2026-12-11"
+        "asof": "2026-12-12"
       }
     }
   },
@@ -5672,6 +5669,66 @@
         "regime_200d": {
           "equity": 87.07272994500514,
           "money_return": -0.12927270054994866,
+          "cash": 0.0,
+          "weights": {
+            "IEF": 1.0
+          },
+          "total_contributed": 100.0
+        },
+        "sma_cross": {
+          "equity": 90.18840956868037,
+          "money_return": -0.09811590431319628,
+          "cash": 90.18840956868037,
+          "weights": {},
+          "total_contributed": 100.0
+        }
+      }
+    },
+    {
+      "ts": "2026-12-11T21:26:04.290888+00:00",
+      "session_date": "2026-12-12",
+      "regular_market": null,
+      "prices": {
+        "BIL": 91.51,
+        "EFA": 98.5,
+        "GLD": 341.28,
+        "IEF": 91.7,
+        "IWM": 264.05,
+        "QQQ": 641.14,
+        "SCHD": 34.09,
+        "SPY": 707.05
+      },
+      "stale_symbols": [],
+      "flows": {
+        "lumpsum_etf": 0.0,
+        "dual_momentum": 0.0,
+        "regime_200d": 0.0,
+        "sma_cross": 0.0
+      },
+      "strategies": {
+        "lumpsum_etf": {
+          "equity": 89.20823070306551,
+          "money_return": -0.10791769296934495,
+          "cash": 0.0,
+          "weights": {
+            "QQQ": 0.6,
+            "SCHD": 0.25,
+            "GLD": 0.15
+          },
+          "total_contributed": 100.0
+        },
+        "dual_momentum": {
+          "equity": 86.53669124680196,
+          "money_return": -0.13463308753198033,
+          "cash": 0.0,
+          "weights": {
+            "IWM": 1.0
+          },
+          "total_contributed": 100.0
+        },
+        "regime_200d": {
+          "equity": 87.27259084005871,
+          "money_return": -0.12727409159941283,
           "cash": 0.0,
           "weights": {
             "IEF": 1.0
