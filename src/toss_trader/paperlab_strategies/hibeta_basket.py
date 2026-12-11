@@ -101,6 +101,27 @@ def _month(d) -> tuple[int, int]:
     return (d.year, d.month)
 
 
+def stale_candidates(ref: Sequence[Candle], history: Mapping[str, Sequence[Candle]],
+                     candidates: Sequence[str]) -> list[str]:
+    """데이터는 있지만 마지막 봉이 ref(QQQ)보다 STALE_SESSIONS 넘게 뒤처진 후보(캐시 멈춤).
+
+    선정 시점에 이 이유로 빠진 후보를 기록해 두고, 같은 달 안에서 하나라도 신선해지면(갭필) 다시
+    고른다(감사 2026-12-12: 12-01 바스켓이 DELL·ANET 정체 가격으로 뽑혀 한 달 내내 유지 —
+    PR #31 mom_top5_ndx 와 같은 결함). 1~3세션 늦은 봉은 기록하지 않는다 → 일상적 지연 봉이
+    매일 재선정을 일으키지 않는다(월간 회전율 유지)."""
+    return [s for s in candidates
+            if history.get(s) and _lag_sessions(ref, history[s][-1]) > STALE_SESSIONS]
+
+
+def needs_reselect(ref: Sequence[Candle], history: Mapping[str, Sequence[Candle]],
+                   state: Mapping[str, Any], *, asof_key: str, stale_key: str) -> bool:
+    """같은 달 재선정 조건: 구버전 상태(asof 없음) 또는 선정 때 정체였던 후보가 신선해짐."""
+    if not state.get(asof_key):
+        return True
+    return any(history.get(s) and _lag_sessions(ref, history[s][-1]) <= STALE_SESSIONS
+               for s in state.get(stale_key) or [])
+
+
 def monthly_basket(history: Mapping[str, Sequence[Candle]], candidates: Sequence[str],
                    state: dict[str, Any], *, w_key: str = "last_weights",
                    m_key: str = "last_month") -> dict[str, float]:
@@ -111,18 +132,27 @@ def monthly_basket(history: Mapping[str, Sequence[Candle]], candidates: Sequence
 
     정체 가드: 같은 달이라도 보유 바스켓 종목의 마지막 봉이 QQQ보다 STALE_SESSIONS 넘게 뒤처지면
     (캐시 멈춤·거래정지) 다시 고른다 — 엔진은 목표 전 종목 당일가가 있어야 체결하므로 그대로 두면
-    한 달 내내 미체결된다(감사 2026-12-01 R6 후속 (a))."""
+    한 달 내내 미체결된다(감사 2026-12-01 R6 후속 (a)).
+
+    정체 후보 가드: 선정 때 캐시 멈춤으로 빠진 후보가 그 달 안에 신선해지면 다시 고른다.
+    ``{m_key}_asof`` 가 없는 구버전 상태는 한 번 다시 계산한다(감사 2026-12-12 B⑤).
+    파라미터(topk/beta_win/min_price/월간)는 불변."""
     qh = history.get(BENCH) or []
     if qh:
         m_now = list(_month(qh[-1].dt))
         held = state.get(w_key) or {}
+        asof_key, stale_key = f"{m_key}_asof", f"{m_key}_stale"
         stale = any(_lag_sessions(qh, (history.get(s) or [None])[-1]) > STALE_SESSIONS
                     for s in held)
-        if list(state.get(m_key) or ()) != m_now or stale:
+        same_month = list(state.get(m_key) or ()) == m_now
+        if (not same_month or stale
+                or needs_reselect(qh, history, state, asof_key=asof_key, stale_key=stale_key)):
             sel = select_basket(history, candidates)
             if sel:
                 state[w_key] = sel
                 state[m_key] = m_now
+                state[asof_key] = qh[-1].dt.isoformat()
+                state[stale_key] = stale_candidates(qh, history, candidates)
     return dict(state.get(w_key) or {})
 
 

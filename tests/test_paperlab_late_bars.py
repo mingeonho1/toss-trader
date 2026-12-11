@@ -250,5 +250,72 @@ class MomStaleFilterTest(unittest.TestCase):
         self.assertEqual(set(strat.decide(hist, st)), {"A", "B", "C", "D", "E"})
 
 
+class HibetaStaleAtSelectTest(unittest.TestCase):
+    """감사 2026-12-12 B⑤: hibeta_basket(및 신호형 5종 공용 monthly_basket)·NDX 팩터 골격도
+    선정 때 정체로 빠진 후보가 월중 갭필로 신선해지면 재선정(PR #31 mom_top5_ndx 규약 이식)."""
+
+    SYMS = ["A", "B", "STALE"]
+
+    def _hist(self, stale_lag: int) -> dict[str, list[Candle]]:
+        dates = _bizdays(date(2025, 1, 2), 300)
+        rq = [0.01 if i % 2 else -0.008 for i in range(len(dates))]
+        betas = {"QQQ": 1.0, "A": 1.2, "B": 1.5, "STALE": 2.5}     # STALE 이 베타 1위
+        hist: dict[str, list[Candle]] = {}
+        for s, b in betas.items():
+            seq, px = [], 50.0
+            for d, r in zip(dates, rq):
+                px *= 1.0 + b * r
+                seq.append(Candle(s, d, px, px, px, px, 1e6))
+            hist[s] = seq[:-stale_lag] if (s == "STALE" and stale_lag) else seq
+        return hist
+
+    def test_monthly_basket_reselects_when_stale_candidate_refreshes(self) -> None:
+        from toss_trader.paperlab_strategies.hibeta_basket import monthly_basket
+        st: dict = {}
+        w1 = monthly_basket(self._hist(stale_lag=10), ["A", "B", "STALE"], st)
+        self.assertEqual(set(w1), {"A", "B"})
+        self.assertEqual(st["last_month_stale"], ["STALE"])
+        w2 = monthly_basket(self._hist(stale_lag=0), ["A", "B", "STALE"], st)   # 같은 달, 갭필
+        self.assertIn("STALE", w2)
+        self.assertEqual(st["last_month_stale"], [])
+
+    def test_monthly_basket_persistent_stale_keeps_cache(self) -> None:
+        from toss_trader.paperlab_strategies.hibeta_basket import monthly_basket
+        hist = self._hist(stale_lag=10)
+        st: dict = {}
+        monthly_basket(hist, ["A", "B", "STALE"], st)
+        st["last_weights"] = {"A": 1.0}                                        # 캐시 표식
+        self.assertEqual(monthly_basket(hist, ["A", "B", "STALE"], st), {"A": 1.0})
+
+    def test_monthly_basket_legacy_state_recomputed_once(self) -> None:
+        from toss_trader.paperlab_strategies.hibeta_basket import monthly_basket
+        hist = self._hist(stale_lag=0)
+        today = hist["QQQ"][-1].dt
+        st = {"last_month": [today.year, today.month], "last_weights": {"A": 1.0}}  # asof 없음
+        w = monthly_basket(hist, ["A", "B", "STALE"], st)
+        self.assertEqual(set(w), {"A", "B", "STALE"})
+        self.assertEqual(st["last_month_asof"], today.isoformat())
+        st["last_weights"] = {"A": 1.0}                                        # 이후엔 재사용
+        self.assertEqual(monthly_basket(hist, ["A", "B", "STALE"], st), {"A": 1.0})
+
+    def test_ndx_factor_reselects_when_stale_candidate_refreshes(self) -> None:
+        from toss_trader.paperlab_strategies._ndx_factor import NdxMonthlyFactor, clean_window
+
+        class _AllClean(NdxMonthlyFactor):
+            name = "all_clean"
+
+            def select(self, history, candidates, today):
+                ok = [s for s in candidates if clean_window(history.get(s) or [], 5, today)]
+                return {s: 1.0 / len(ok) for s in ok} if ok else None
+
+        strat = _AllClean(["A", "B", "STALE"])
+        st: dict = {}
+        self.assertEqual(set(strat.decide(self._hist(stale_lag=10), st)), {"A", "B"})
+        self.assertEqual(st["stale_at_select"], ["STALE"])
+        st["weights"] = {"A": 1.0}                                             # 캐시 표식
+        self.assertEqual(strat.decide(self._hist(stale_lag=10), st), {"A": 1.0})  # 계속 정체 → 유지
+        self.assertIn("STALE", strat.decide(self._hist(stale_lag=0), st))       # 갭필 → 재선정
+
+
 if __name__ == "__main__":
     unittest.main()

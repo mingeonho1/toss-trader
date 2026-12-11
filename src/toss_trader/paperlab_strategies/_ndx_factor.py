@@ -75,9 +75,18 @@ class NdxMonthlyFactor(Strategy):
         m_now = [today.year, today.month]
         held = state.get("weights") or {}
         stale = any(_lag_sessions(qh, (history.get(s) or [None])[-1]) > STALE_SESSIONS for s in held)
-        if list(state.get("month") or ()) != m_now or stale:
+        # 정체 후보 가드(감사 2026-12-12 B⑤, PR #31 규약): 선정 때 캐시 멈춤으로 빠진 후보가
+        # 같은 달 안에 신선해지면 재선정. selected_asof 없는 구버전 상태는 한 번 재계산.
+        refresh = not state.get("selected_asof") or any(
+            history.get(s) and _lag_sessions(qh, history[s][-1]) <= STALE_SESSIONS
+            for s in state.get("stale_at_select") or [])
+        if list(state.get("month") or ()) != m_now or stale or refresh:
             sel = self.select(history, self._candidates, today)
             if sel is not None:
                 state["weights"] = sel
                 state["month"] = m_now
+                state["selected_asof"] = today.isoformat()
+                state["stale_at_select"] = [
+                    s for s in self._candidates
+                    if history.get(s) and _lag_sessions(qh, history[s][-1]) > STALE_SESSIONS]
         return dict(state.get("weights") or {})
