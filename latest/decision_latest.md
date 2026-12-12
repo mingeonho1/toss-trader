@@ -1,6 +1,6 @@
 # 오늘의 판단 (데일리 결정 엔진)
 
-- 생성: `2026-12-11T21:32:18+00:00`  ·  ET 세션: `2026-12-11`  ·  장부: `C:\Users\mingh\github\toss-trader\data\paperlab`
+- 생성: `2026-12-12T21:32:02+00:00`  ·  ET 세션: `2026-12-11`  ·  장부: `C:\Users\mingh\github\toss-trader\data\paperlab`
 - 결정론적 · LLM 없음 · **주문 없음** · 멱등(같은 세션 날짜 재실행 = 동일 결과).
 - 규칙: `docs/loop/decision_rules.md` (사전등록 2026-09-29). 기대치: `docs/loop/backtest_expectations.json`.
 
@@ -75,8 +75,18 @@
 
 ## 🤖 LLM 판단 (gpt-6-astra)
 
-- 상태: **불가(unavailable)** · 모델 `gpt-6-astra` · 시도 1회 · prompt_hash `cf727cde74608347`
-- codex(GPT-6) 호출 불가(미로그인/타임아웃/오프라인 등) — 결정론적 판단이 그대로 유지된다.
-  - 사유: rc=1: tgpt.com/settings/usage to purchase more credits or try again at 6:00 PM.
-ERROR: You’ve hit your usage limit. Visit https://chatgpt.com/settings/usage to purchase more credits or try again at 6:00 PM.
-- 에이전트 루프 킥: kicked (TossTrader-AgentLoop)
+- 상태: **채택(accepted)** · 모델 `gpt-6-astra` · 시도 1회 · prompt_hash `76c83ca83c3d77ba`
+- 입장(stance): **hold_dca** · 추천 전략: `None` · 슬리브 0.0% · confidence 0.99
+- 무엇이 바뀌었나: 2026-12-11 상태 변경은 없고 retail 표시 선두는 전일과 같은 mom_top5_ndx이며 실행 불가다. 전일 요청 기록 대비 ftlt_hibeta의 z는 -2.9182→-2.9866, ftlt_hibeta_psq는 -2.5404→-2.6734, simple_hibeta는 -2.3698→-2.3975로 하방 괴리가 확대됐다. hibeta_basket은 -2.8088→-2.7531로 축소됐다. overnight_qqq는 n=53→54, z=1.6164→1.4755로 상방 괴리가 줄었다. 전일 전체 성과가 없어 일간 손익과 낙폭 변화는 확정할 수 없다. 스카우트의 비용·규제 정보는 미확인 사항이 남아 있어 제공된 비용 가정을 유지한다.
+- 판단 근거: 추천 가능한 retail 전략 중 CANDIDATE 또는 LIVE_READY가 없어 전략 배분을 보류한다. mom_top5_ndx는 누적수익률 +1.53%, z=0.7436이지만 EVALUATING이다. 고베타 전략들의 반복되는 음의 z는 단순 일일 노이즈보다 불리한 공통 노출·레짐 영향을 우선 조사할 근거다. 다만 상관된 전략의 부진을 독립 증거로 중복 계산하지 않으며, 비용 원장과 보유 내역이 없어 수수료·레짐 원인을 확정하지 않는다. overnight_qqq의 양의 z도 음의 백테스트 기대 대비 상대적 결과이지 구조적 개선의 증거는 아니다. 추가 강등 근거는 부족하여 결정론적 상태를 유지한다. confidence는 추천 보류 판단에 대한 확신이다.
+- 관찰 항목:
+  - mom_top5_ndx의 후보 상태 진입 여부와 신호·체결·손익 발생 경로.
+  - ftlt_hibeta·ftlt_hibeta_psq·hibeta_basket·simple_hibeta의 공통 노출, 방어 신호 집행 및 비용 차감 전후 괴리.
+  - buffer_hibeta의 dd_ratio=0.9396과 DEMOTED 유지 여부.
+  - dualmom_trend_ndx·hi52_mom_ndx·lowvol_ndx·resid_mom_ndx는 n=4의 WARMUP으로, 단기 연환산 성과 해석을 유보.
+  - 원천 가격·장부 최신성 및 기존 감사 결과. 생성 시각 차이만으로 데이터 지연을 단정하지 않음.
+- 적용된 강등: 없음
+- LLM 방출 요청(requests.jsonl · source=llm):
+  - `audit` [high]  — 기존 고우선순위 감사에 병합한다. 전일 전체 지표, 원천 가격 시각·장부 최종일·n 산식과 기존 지연 경보 해소 결과를 확보한다. mom_top5_ndx의 신호·체결·손익 발생 경로를 확인하고, 거래별 비용 전후 손익으로 ≤$10 매수 무료, 매도 SEC/TAF 최소 $0.01, 주간 환전 0.05% 적용 및 중복 차감을 검증한다.
+  - `investigate_divergence` [high] ftlt_hibeta — 기존 고베타 조사와 오늘 자동 요청에 병합한다. ftlt_hibeta·ftlt_hibeta_psq·simple_hibeta의 하방 괴리 확대와 hibeta_basket의 축소를 공통 보유 노출, 전략별 방어 신호·집행, 비용 및 잔차로 분해한다. 불리한 노출·레짐을 우선 검증하되 노이즈와 계산 오류를 배제하지 않는다.
+  - `investigate_divergence` [medium] overnight_qqq — 기존 조사를 n=54, 누적수익률 -10.39%, z=1.4755로 갱신한다. 전일 대비 상방 괴리 축소를 반영하고 백테스트와 기간·수익률 정의·체결 시각·비용·노출 구간을 맞춰 비교한다. 노이즈를 우선 가설로 유지하되 비용과 시장 노출 기여를 분리하고 구조적 개선 판단은 보류한다.
