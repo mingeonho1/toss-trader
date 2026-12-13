@@ -1,8 +1,11 @@
 {
   "version": 2,
   "created_at": "2026-09-28T03:10:07.126286+00:00",
-  "session_date": "2026-12-13",
-  "regular_market": null,
+  "session_date": "2026-12-14",
+  "regular_market": {
+    "startTime": "2026-12-14T23:30:00.000+09:00",
+    "endTime": "2026-12-15T06:00:00.000+09:00"
+  },
   "seed_usd": 100.0,
   "seed_krw": 0.0,
   "fx": 0.0,
@@ -334,9 +337,9 @@
       "initialized": true,
       "last_contribution_period": "2026-09",
       "signal": {
-        "period": "2026-12-13",
+        "period": "2026-12-14",
         "weights": {},
-        "asof": "2026-12-13"
+        "asof": "2026-12-14"
       }
     }
   },
@@ -5748,6 +5751,69 @@
       "ts": "2026-12-12T21:25:49.927613+00:00",
       "session_date": "2026-12-13",
       "regular_market": null,
+      "prices": {
+        "BIL": 91.52,
+        "EFA": 98.5,
+        "GLD": 341.55,
+        "IEF": 91.74,
+        "IWM": 264.09,
+        "QQQ": 642.32,
+        "SCHD": 34.14,
+        "SPY": 708.16
+      },
+      "stale_symbols": [],
+      "flows": {
+        "lumpsum_etf": 0.0,
+        "dual_momentum": 0.0,
+        "regime_200d": 0.0,
+        "sma_cross": 0.0
+      },
+      "strategies": {
+        "lumpsum_etf": {
+          "equity": 89.34962763211436,
+          "money_return": -0.10650372367885641,
+          "cash": 0.0,
+          "weights": {
+            "QQQ": 0.6,
+            "SCHD": 0.25,
+            "GLD": 0.15
+          },
+          "total_contributed": 100.0
+        },
+        "dual_momentum": {
+          "equity": 86.54980038389672,
+          "money_return": -0.13450199616103276,
+          "cash": 0.0,
+          "weights": {
+            "IWM": 1.0
+          },
+          "total_contributed": 100.0
+        },
+        "regime_200d": {
+          "equity": 87.31065958197367,
+          "money_return": -0.1268934041802633,
+          "cash": 0.0,
+          "weights": {
+            "IEF": 1.0
+          },
+          "total_contributed": 100.0
+        },
+        "sma_cross": {
+          "equity": 90.18840956868037,
+          "money_return": -0.09811590431319628,
+          "cash": 90.18840956868037,
+          "weights": {},
+          "total_contributed": 100.0
+        }
+      }
+    },
+    {
+      "ts": "2026-12-13T21:25:50.266727+00:00",
+      "session_date": "2026-12-14",
+      "regular_market": {
+        "startTime": "2026-12-14T23:30:00.000+09:00",
+        "endTime": "2026-12-15T06:00:00.000+09:00"
+      },
       "prices": {
         "BIL": 91.52,
         "EFA": 98.5,

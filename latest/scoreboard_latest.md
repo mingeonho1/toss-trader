@@ -1,37 +1,37 @@
 # 매일 자동 스코어보드
 
-- 생성: `2026-12-13T06:25:07+09:00`  ·  모드: **live(실시세)**  ·  ET 세션: `2026-12-12T21:25+00:00`
+- 생성: `2026-12-14T06:25:08+09:00`  ·  모드: **live(실시세)**  ·  ET 세션: `2026-12-13T21:25+00:00`
 - 읽기 전용 · 주문 없음 · 멱등(같은 날 여러 번 실행해도 이력 중복 없음).
 - 단계: ok 11 / 실패 0 / 스킵 1.
-- 변경 이력: `2026-12-13T06:25:07+09:00 | steps ok=11/실패=0/스킵=1 | books=6 | shadow_trades=832 | mode=live(실시세)`
+- 변경 이력: `2026-12-14T06:25:08+09:00 | steps ok=11/실패=0/스킵=1 | books=6 | shadow_trades=832 | mode=live(실시세)`
 
 ## 단계 상태
 
 | 단계 | 상태 | 소요 | 비고 |
 |---|---|---:|---|
-| intraday_collect | ⏭ skipped | 0.0s | 주말(ET Sat) — 새 세션 없음 |
+| intraday_collect | ⏭ skipped | 0.0s | 주말(ET Sun) — 새 세션 없음 |
 | intraday_shadow | ✅ ok | 2.4s |  |
-| refresh_closes | ✅ ok | 36.4s |  |
-| forward_paper | ✅ ok | 3.4s |  |
-| forward_lifecycle | ✅ ok | 1.3s |  |
-| dca_plan | ✅ ok | 1.6s |  |
-| tax_report | ✅ ok | 1.5s |  |
-| paperlab_universe_refresh | ✅ ok | 298.8s |  |
+| refresh_closes | ✅ ok | 36.2s |  |
+| forward_paper | ✅ ok | 3.5s |  |
+| forward_lifecycle | ✅ ok | 1.4s |  |
+| dca_plan | ✅ ok | 1.5s |  |
+| tax_report | ✅ ok | 1.6s |  |
+| paperlab_universe_refresh | ✅ ok | 298.7s |  |
 | paperlab | ✅ ok | 69.4s |  |
-| daily_decision | ✅ ok | 0.4s |  |
-| llm_judge | ✅ ok | 30.8s |  |
-| market_judge | ✅ ok | 73.3s |  |
+| daily_decision | ✅ ok | 0.5s |  |
+| llm_judge | ✅ ok | 30.6s |  |
+| market_judge | ✅ ok | 58.6s |  |
 
 ## 포워드 페이퍼 (장부별 지분·낙폭, 시작 이후)
 
 | 장부 | 소스 | 지분 | 납입 | Money Return | 최대낙폭(원지분) | 스냅샷 |
 |---|---|---:|---:|---:|---:|---:|
-| B0 Lump-sum ETF (QQQ60/SCHD25/GLD15) | live | $89.35 | $100.00 | -10.65% | -12.62% | 86 |
-| B1 Dual momentum → IEF | live | $86.55 | $100.00 | -13.45% | -16.12% | 86 |
-| 200d regime filter → IEF | live | $87.31 | $100.00 | -12.69% | -18.57% | 86 |
-| SMA 20/60 trend top3 | live | $90.19 | $100.00 | -9.81% | -9.21% | 86 |
-| Lifecycle sleeve (QQQ/QLD) | live | $158.12 | $205.00 | -22.87% | -21.55% | 86 |
-| DCA-QQQ (lifecycle benchmark) | live | $182.22 | $205.00 | -11.11% | -10.90% | 86 |
+| B0 Lump-sum ETF (QQQ60/SCHD25/GLD15) | live | $89.35 | $100.00 | -10.65% | -12.62% | 87 |
+| B1 Dual momentum → IEF | live | $86.55 | $100.00 | -13.45% | -16.12% | 87 |
+| 200d regime filter → IEF | live | $87.31 | $100.00 | -12.69% | -18.57% | 87 |
+| SMA 20/60 trend top3 | live | $90.19 | $100.00 | -9.81% | -9.21% | 87 |
+| Lifecycle sleeve (QQQ/QLD) | live | $158.12 | $205.00 | -22.87% | -21.55% | 87 |
+| DCA-QQQ (lifecycle benchmark) | live | $182.22 | $205.00 | -11.11% | -10.90% | 87 |
 
 ## 인트라데이 섀도 (규칙별, 포지션 $30)
 

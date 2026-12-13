@@ -1,7 +1,7 @@
 # Aggressive Forward Paper Lab — Leaderboard
 
-- Generated: `2026-12-12T21:32:02+00:00 · code b338caf@main`
-- Universe refresh (`2026-12-12T21:30:53+00:00`): gap_full=0 gap_full_toss=0 gap_full_failed=0 stale=0 stopped=no
+- Generated: `2026-12-13T21:32:02+00:00 · code b338caf@main`
+- Universe refresh (`2026-12-13T21:30:53+00:00`): gap_full=0 gap_full_toss=0 gap_full_failed=0 stale=0 stopped=no
 - **PAPER (forward, live prices going forward). Real orders: none, ever.** Signal at close t → fill at t+1 (close, or open where noted). Cash earns 0%.
 - Two books per strategy: **unit $1,000** (clean performance) and **real $36** (true small-scale Toss fees). Leaderboard ranks by the unit book's total return.
 - Fees: Toss exact — buys ≤$10 free, sells 0.1% + SEC/TAF minimums.
