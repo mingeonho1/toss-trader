@@ -701,7 +701,12 @@ def default_pr_creator(session_date: str, report_path: Path, title: str, body: s
         if r.returncode != 0:
             v = _sh(["gh", "pr", "view", branch, "--json", "url", "-q", ".url"], wt)
             if v.returncode == 0 and v.stdout.strip():
-                return {"status": "exists", "url": v.stdout.strip()}
+                # 이미 있는 PR — 재생성된 리포트가 반영되도록 제목·본문을 갱신한다.
+                e = _sh(["gh", "pr", "edit", branch, "--title", title, "--body", body], wt)
+                if e.returncode != 0:
+                    return {"status": "exists", "url": v.stdout.strip(),
+                            "detail": f"edit: {e.stderr.strip()[-200:]}"}
+                return {"status": "updated", "url": v.stdout.strip()}
             return {"status": "error", "detail": f"gh: {r.stderr.strip()[-200:]}"}
         return {"status": "created", "url": r.stdout.strip().splitlines()[-1]}
     except (OSError, subprocess.SubprocessError) as e:

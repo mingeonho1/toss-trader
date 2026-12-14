@@ -13,14 +13,15 @@
 LLM 하네스(루프의 "fail → 되돌려 보냄"에 대응):
   - 도메인 검증 실패 → 위반 사유를 붙여 1~2회 재프롬프트 → 그래도 실패면 결정론으로 폴백
     (``llm_status="rejected"``).
-  - codex 실패/타임아웃/미로그인 → ``llm_status="unavailable"``, 결정론 결과가 그대로 선다.
+  - codex 실패/타임아웃/미로그인 → Claude Code CLI(claude-opus-5-5, effort medium)로 폴백(같은 프롬프트·
+    스키마·하네스; --offline 은 폴백 없음). 둘 다 실패면 ``llm_status="unavailable"``, 결정론 결과가 선다.
 
 병합(보수적): 최종 판단 = 결정론 ∘ 검증된 LLM 레이어. state_override 는 **강등만** 반영하고
 (백본 파일은 건드리지 않음 — 병합 뷰는 ``llm_judgments.jsonl`` 과 리포트에만 기록), LLM 요청은
 ``requests.jsonl`` 에 ``source="llm"`` 으로 추가한다. 모든 것(프롬프트 해시·모델·원출력·검증
 오류·시도·상태)을 ``data/loop/llm_judgments.jsonl`` 에 남긴다(비밀 없음).
 
-리포트: ``reports/decision_latest.md`` 끝에 "🤖 LLM 판단 (gpt-6-astra)" 섹션을 덧붙인다.
+리포트: ``reports/decision_latest.md`` 끝에 "🤖 LLM 판단 (실제 판사 모델)" 섹션을 덧붙인다.
 
 긴급 킥: 병합 후 오늘 자로 priority "high" 요청(규칙 또는 LLM)이 있으면, agentloop launchd
 잡이 **로드돼 있을 때만** ``launchctl kickstart`` 로 에이전트 팀 루프를 한 번 깨운다(ET 날짜당
@@ -67,6 +68,11 @@ KICK_STATE_FILE = LOOP_DIR / "kick_state.json"
 
 # ── 상수(도메인 검증·codex 호출) ──────────────────────────────────────────────
 MODEL = "gpt-6-astra"
+CLAUDE_MODEL = "claude-opus-5-5"            # codex 실패 시 폴백 판사.
+CLAUDE_EFFORT = "medium"
+CLAUDE_TIMEOUT = 300.0
+CLAUDE_MAX_TURNS = 5
+CLAUDE_MAX_BUDGET_USD = 2
 CODEX_BIN = "/opt/homebrew/bin/codex"       # 없으면 PATH 의 "codex" 로 폴백.
 CODEX_TIMEOUT = 180.0
 MAX_ATTEMPTS = 3                            # 최초 1 + 재프롬프트 최대 2.
@@ -359,6 +365,53 @@ def default_codex_runner(prompt: str, schema: Mapping[str, Any], *, model: str =
         return {"status": "ok", "raw": raw, "error": None, "returncode": proc.returncode}
 
 
+def default_claude_runner(prompt: str, schema: Mapping[str, Any], *, model: str = CLAUDE_MODEL,
+                          timeout: float = CLAUDE_TIMEOUT) -> dict[str, Any]:
+    """codex 실패 시 폴백: Claude Code CLI 1회 호출(읽기 전용 도구만, dontAsk, effort medium).
+
+    프롬프트는 stdin 으로 넘긴다(Windows 명령줄 상한). 반환 형식은 ``default_codex_runner`` 와 같다.
+    """
+    import market_judge as mj      # 지연 import — market_judge 가 이 모듈을 import 한다(순환 방지).
+    binary = mj.claude_bin()
+    if not binary:
+        return {"status": "error", "raw": None, "error": "claude 바이너리 없음(CLAUDE_BIN/PATH)",
+                "returncode": None}
+    argv = [binary, "-p", "--output-format", "json",
+            "--json-schema", json.dumps(schema, ensure_ascii=False),
+            "--model", model, "--effort", CLAUDE_EFFORT,
+            "--permission-mode", "dontAsk",
+            "--allowedTools", "Read,Grep,Glob",
+            "--disallowedTools", mj.DISALLOWED_TOOLS,
+            "--max-turns", str(CLAUDE_MAX_TURNS),
+            "--max-budget-usd", str(CLAUDE_MAX_BUDGET_USD),
+            "--no-session-persistence", "--strict-mcp-config"]
+    env = dict(os.environ)
+    # 구독(OAuth) 로그인만 쓴다 — API 키가 환경에 있어도 넘기지 않아 API 과금 경로를 막는다.
+    for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"):
+        env.pop(k, None)
+    if os.name != "nt":
+        env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + env.get("PATH", "/usr/bin:/bin")
+    try:
+        proc = subprocess.run(argv, cwd=str(ROOT), input=prompt, capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", timeout=timeout, env=env)
+    except subprocess.TimeoutExpired:
+        return {"status": "error", "raw": None, "error": f"타임아웃 {timeout:.0f}s 초과",
+                "returncode": None}
+    except (OSError, subprocess.SubprocessError) as e:
+        return {"status": "error", "raw": None, "error": f"{type(e).__name__}: {e}",
+                "returncode": None}
+    if proc.returncode != 0 and not proc.stdout.strip():
+        return {"status": "error", "raw": None,
+                "error": f"rc={proc.returncode}: {(proc.stderr or '').strip()[-200:]}",
+                "returncode": proc.returncode}
+    res = mj.parse_claude_stdout(proc.stdout)
+    if res.get("status") != "ok":
+        return {"status": "error", "raw": None, "error": res.get("error"),
+                "returncode": proc.returncode}
+    return {"status": "ok", "raw": json.dumps(res["output"], ensure_ascii=False), "error": None,
+            "returncode": proc.returncode}
+
+
 # ── 파싱 + 도메인 검증(= LLM 하네스) ──────────────────────────────────────────
 def parse_output(raw: str) -> tuple[dict[str, Any] | None, str | None]:
     try:
@@ -580,25 +633,28 @@ def high_priority_requests(rows: Sequence[dict[str, Any]], session_date: str) ->
 
 
 # ── 리포트 섹션(멱등: 기존 섹션 제거 후 재작성) ───────────────────────────────
-LLM_SECTION_HEADER = "## 🤖 LLM 판단 (gpt-6-astra)"
+LLM_SECTION_PREFIX = "## 🤖 LLM 판단"
+LLM_SECTION_HEADER = f"{LLM_SECTION_PREFIX} ({MODEL})"
 _STATUS_KO = {"accepted": "채택(accepted)", "rejected": "기각(rejected)",
               "unavailable": "불가(unavailable)"}
 
 
 def _strip_llm_section(text: str) -> str:
-    idx = text.find("\n" + LLM_SECTION_HEADER)
+    idx = text.find("\n" + LLM_SECTION_PREFIX)
     if idx != -1:
         return text[:idx].rstrip() + "\n"
-    if text.startswith(LLM_SECTION_HEADER):
+    if text.startswith(LLM_SECTION_PREFIX):
         return ""
     return text
 
 
 def render_llm_section(j: Mapping[str, Any]) -> str:
     status = j.get("llm_status")
-    L: list[str] = ["", LLM_SECTION_HEADER, "",
+    L: list[str] = ["", f"{LLM_SECTION_PREFIX} ({j.get('model') or MODEL})", "",
                     f"- 상태: **{_STATUS_KO.get(status, status)}** · 모델 `{j.get('model')}` · "
                     f"시도 {len(j.get('attempts', []))}회 · prompt_hash `{j.get('prompt_hash')}`"]
+    if j.get("codex_error"):
+        L.append(f"- codex({MODEL}) 실패 → Claude 폴백 · 사유: {j.get('codex_error')}")
     v = j.get("validated")
     if status == "accepted" and v:
         L.append(f"- 입장(stance): **{v.get('stance')}** · 추천 전략: "
@@ -631,7 +687,7 @@ def render_llm_section(j: Mapping[str, Any]) -> str:
             L.append("- 검증 위반:")
             L += [f"  - {e}" for e in errs]
     else:  # unavailable
-        L.append("- codex(GPT-6) 호출 불가(미로그인/타임아웃/오프라인 등) — "
+        L.append("- codex(GPT-6)·Claude 폴백 모두 호출 불가(미로그인/타임아웃/오프라인 등) — "
                  "결정론적 판단이 그대로 유지된다.")
         if j.get("unavailable_reason"):
             L.append(f"  - 사유: {j.get('unavailable_reason')}")
@@ -657,6 +713,7 @@ def run(*, decisions_path: Path = DECISIONS_FILE, requests_path: Path = REQUESTS
         report_path: Path = REPORT_LATEST, judgments_path: Path = JUDGMENTS_FILE,
         kick_state_path: Path = KICK_STATE_FILE, intel_dir: Path = PIPELINE_INTEL,
         codex_runner: Callable[..., dict[str, Any]] = default_codex_runner,
+        claude_runner: Callable[..., dict[str, Any]] = default_claude_runner,
         kicker: Callable[[str], dict[str, str]] = default_kicker,
         max_attempts: int = MAX_ATTEMPTS, offline: bool = False,
         now: datetime | None = None) -> dict[str, Any]:
@@ -685,6 +742,9 @@ def run(*, decisions_path: Path = DECISIONS_FILE, requests_path: Path = REQUESTS
     attempts_log: list[dict[str, Any]] = []
     raw_last: str | None = None
     prior_errors: list[str] | None = None
+    model_used = MODEL
+    codex_error: str | None = None
+    use_claude = False
 
     if offline:
         unavailable_reason = "offline 모드(codex 미호출)"
@@ -692,16 +752,26 @@ def run(*, decisions_path: Path = DECISIONS_FILE, requests_path: Path = REQUESTS
     else:
         for attempt in range(1, max_attempts + 1):
             prompt = build_prompt(bundle, prior_errors=prior_errors)
-            res = codex_runner(prompt, schema)
-            entry: dict[str, Any] = {"attempt": attempt, "codex_status": res.get("status"),
-                                     "error": res.get("error")}
+            runner = "claude" if use_claude else "codex"
+            res = (claude_runner if use_claude else codex_runner)(prompt, schema)
+            if res.get("status") != "ok" and not use_claude:
+                # codex 실패(한도/미로그인/타임아웃) → Claude Opus 폴백(같은 프롬프트·스키마·하네스).
+                attempts_log.append({"attempt": attempt, "runner": "codex",
+                                     "codex_status": res.get("status"),
+                                     "error": res.get("error"), "result": "codex_error"})
+                codex_error = res.get("error")
+                use_claude, runner, model_used = True, "claude", CLAUDE_MODEL
+                res = claude_runner(prompt, schema)
+            entry: dict[str, Any] = {"attempt": attempt, "runner": runner,
+                                     "codex_status": res.get("status"), "error": res.get("error")}
             if res.get("status") != "ok":
-                entry["result"] = "codex_error"
+                entry["result"] = "claude_error" if use_claude else "codex_error"
                 attempts_log.append(entry)
                 status = "unavailable"
-                unavailable_reason = res.get("error")
+                unavailable_reason = (f"codex: {codex_error}; claude: {res.get('error')}"
+                                      if use_claude else res.get("error"))
                 raw_last = res.get("raw")
-                break                            # codex 실패 → 결정론 유지(재프롬프트 안 함).
+                break                            # 러너 실패 → 결정론 유지(재프롬프트 안 함).
             raw_last = res.get("raw")
             obj, perr = parse_output(res["raw"])
             if obj is None:
@@ -753,7 +823,8 @@ def run(*, decisions_path: Path = DECISIONS_FILE, requests_path: Path = REQUESTS
 
     # ── 기록(비밀 없음) ──
     judgment = {
-        "session_date": session_date, "generated": _now_iso(now), "model": MODEL,
+        "session_date": session_date, "generated": _now_iso(now), "model": model_used,
+        "runner": "claude" if use_claude else "codex", "codex_error": codex_error,
         "llm_status": status, "prompt_hash": prompt_hash, "attempts": attempts_log,
         "raw_output": raw_last, "validation_errors": last_hard_errors or None,
         "validated": validated, "soft_flags": validated_soft or None,

@@ -98,6 +98,8 @@ def run_judge(tmp: Path, fake, *, strategies=None, requests_pre=None, kicker=Non
         expect_path=tmp / "nope.json", report_path=tmp / "decision_latest.md",
         judgments_path=tmp / "llm_judgments.jsonl", kick_state_path=tmp / "kick_state.json",
         intel_dir=tmp / "intel", codex_runner=fake,
+        claude_runner=lambda prompt, schema: {"status": "error", "raw": None,
+                                              "error": "no claude(test)", "returncode": None},
         kicker=kicker or (lambda label: {"status": "not_loaded", "detail": "미로드"}),
     )
     kwargs.update(kw)
@@ -328,6 +330,95 @@ class KickTest(unittest.TestCase):
             self.assertEqual(res["llm_status"], "unavailable")   # LLM 없어도
             self.assertTrue(res["kick"]["attempted"])            # 규칙 요청만으로 킥 시도
             self.assertEqual(kicker.calls, 1)
+
+
+# ── codex 실패 → Claude 폴백 ─────────────────────────────────────────────────────
+class ClaudeFallbackTest(unittest.TestCase):
+    def test_codex_error_falls_back_to_claude_accepted(self):
+        out = valid_output(rationale_ko="claude 판단")
+        claude = FakeCodex([{"raw": out}])
+        with tempfile.TemporaryDirectory() as td:
+            res, _, kw = run_judge(Path(td), FakeCodex([{"error": "usage limit"}]),
+                                   claude_runner=claude)
+            self.assertEqual(res["llm_status"], "accepted")
+            self.assertEqual(claude.calls, 1)
+            rec = json.loads(kw["judgments_path"].read_text().splitlines()[-1])
+            self.assertEqual(rec["model"], lj.CLAUDE_MODEL)
+            self.assertEqual(rec["runner"], "claude")
+            self.assertIn("usage limit", rec["codex_error"])
+            self.assertEqual([a["runner"] for a in rec["attempts"]], ["codex", "claude"])
+            report = kw["report_path"].read_text()
+            self.assertIn(f"LLM 판단 ({lj.CLAUDE_MODEL})", report)
+            self.assertIn("usage limit", report)
+
+    def test_codex_ok_does_not_call_claude(self):
+        def boom(*a, **k):
+            raise AssertionError("claude must not run")
+        with tempfile.TemporaryDirectory() as td:
+            res, _, kw = run_judge(Path(td), FakeCodex([{"raw": valid_output()}]), claude_runner=boom)
+            self.assertEqual(res["llm_status"], "accepted")
+            rec = json.loads(kw["judgments_path"].read_text().splitlines()[-1])
+            self.assertEqual((rec["model"], rec["runner"]), (lj.MODEL, "codex"))
+            self.assertIn(f"LLM 판단 ({lj.MODEL})", kw["report_path"].read_text())
+
+    def test_both_fail_is_unavailable(self):
+        with tempfile.TemporaryDirectory() as td:
+            res, _, kw = run_judge(Path(td), FakeCodex([{"error": "codex down"}]),
+                                   claude_runner=FakeCodex([{"error": "claude down"}]))
+            self.assertEqual(res["llm_status"], "unavailable")
+            rec = json.loads(kw["judgments_path"].read_text().splitlines()[-1])
+            self.assertIn("codex down", rec["unavailable_reason"])
+            self.assertIn("claude down", rec["unavailable_reason"])
+
+    def test_offline_skips_fallback(self):
+        def boom(*a, **k):
+            raise AssertionError("no runner in offline")
+        with tempfile.TemporaryDirectory() as td:
+            res, _, _ = run_judge(Path(td), boom, claude_runner=boom, offline=True)
+            self.assertEqual(res["llm_status"], "unavailable")
+
+    def test_claude_output_still_validated(self):
+        bad = valid_output(sleeve_frac=0.9)
+        with tempfile.TemporaryDirectory() as td:
+            res, _, _ = run_judge(Path(td), FakeCodex([{"error": "x"}]),
+                                  claude_runner=FakeCodex([{"raw": bad}]))
+            self.assertEqual(res["llm_status"], "rejected")
+
+    def test_default_claude_runner_argv_read_only_no_api_key(self):
+        import os
+        seen = {}
+
+        def fake_run(argv, **kw):
+            seen.update(argv=argv, env=kw["env"], input=kw.get("input"))
+            so = json.dumps({"structured_output": valid_output()})
+            return lj.subprocess.CompletedProcess(argv, 0, so, "")
+
+        old = os.environ.get("ANTHROPIC_API_KEY")
+        os.environ["ANTHROPIC_API_KEY"] = "sk-x"
+        orig = lj.subprocess.run
+        lj.subprocess.run = fake_run
+        try:
+            import market_judge as mj
+            orig_bin = mj.claude_bin
+            mj.claude_bin = lambda: "claude"
+            try:
+                res = lj.default_claude_runner("PROMPT", {"type": "object"})
+            finally:
+                mj.claude_bin = orig_bin
+        finally:
+            lj.subprocess.run = orig
+            if old is None:
+                os.environ.pop("ANTHROPIC_API_KEY", None)
+            else:
+                os.environ["ANTHROPIC_API_KEY"] = old
+        a = seen["argv"]
+        self.assertEqual(res["status"], "ok")
+        self.assertEqual(a[a.index("--model") + 1], "claude-opus-5-5")
+        self.assertEqual(a[a.index("--effort") + 1], "medium")
+        self.assertEqual(a[a.index("--permission-mode") + 1], "dontAsk")
+        self.assertNotIn("Bash", a[a.index("--allowedTools") + 1])
+        self.assertEqual(seen["input"], "PROMPT")
+        self.assertNotIn("ANTHROPIC_API_KEY", seen["env"])
 
 
 # ── 주문 API 미접촉(F12 와 별개의 소스 스캔) ─────────────────────────────────────
