@@ -580,3 +580,54 @@ def test_run_tolerates_pr_closer_failure(tmp_path):
                         pr_closer=boom)
     assert res["status"] == "accepted" and res["slack_status"] == "sent"
     assert "gh down" in res["close_errors"][0]
+
+
+def _fake_sh_factory(calls, *, create_rc, edit_rc=0):
+    def fake_sh(argv, cwd, timeout=120.0):
+        calls.append(list(argv))
+        rc, out = 0, ""
+        if argv[:3] == ["gh", "pr", "create"]:
+            rc, out = create_rc, "https://x/pull/9\n" if create_rc == 0 else ""
+        elif argv[:3] == ["gh", "pr", "view"]:
+            out = "https://x/pull/9\n"
+        elif argv[:3] == ["gh", "pr", "edit"]:
+            rc = edit_rc
+        return mj.subprocess.CompletedProcess(argv, rc, out, "boom" if rc else "")
+    return fake_sh
+
+
+def _pr_creator_env(monkeypatch, tmp_path, fake_sh):
+    monkeypatch.setattr(mj, "_sh", fake_sh)
+    monkeypatch.setattr(mj, "PR_WORKTREE", tmp_path / "wt")
+    rep = tmp_path / "rep.md"
+    rep.write_text("x", encoding="utf-8")
+    return rep
+
+
+def test_pr_creator_existing_pr_gets_title_body_updated(monkeypatch, tmp_path):
+    calls = []
+    rep = _pr_creator_env(monkeypatch, tmp_path, _fake_sh_factory(calls, create_rc=1))
+    res = mj.default_pr_creator("2026-12-07", rep, "T", "B")
+    assert res == {"status": "updated", "url": "https://x/pull/9"}
+    edit = [c for c in calls if c[:3] == ["gh", "pr", "edit"]]
+    assert edit == [["gh", "pr", "edit", "judge/2026-12-07", "--title", "T", "--body", "B"]]
+
+
+def test_pr_creator_edit_failure_keeps_exists(monkeypatch, tmp_path):
+    rep = _pr_creator_env(monkeypatch, tmp_path, _fake_sh_factory([], create_rc=1, edit_rc=1))
+    res = mj.default_pr_creator("2026-12-07", rep, "T", "B")
+    assert res["status"] == "exists" and "edit" in res["detail"]
+
+
+def test_pr_creator_new_pr_does_not_edit(monkeypatch, tmp_path):
+    calls = []
+    rep = _pr_creator_env(monkeypatch, tmp_path, _fake_sh_factory(calls, create_rc=0))
+    assert mj.default_pr_creator("2026-12-07", rep, "T", "B")["status"] == "created"
+    assert not [c for c in calls if c[:3] == ["gh", "pr", "edit"]]
+
+
+def test_run_updated_pr_does_not_close_old_prs(tmp_path):
+    seen = []
+    res = _accepted_run(tmp_path, pr_creator=lambda *a: {"status": "updated", "url": "https://x/pull/9"},
+                        pr_closer=lambda url: seen.append(url) or {})
+    assert seen == [] and res["pr_status"] == "updated" and res["slack_status"] == "sent"
