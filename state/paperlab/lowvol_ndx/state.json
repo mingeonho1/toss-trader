@@ -3,18 +3,18 @@
   "name": "lowvol_ndx",
   "fill_on": "close",
   "start_date": "2026-12-08",
-  "last_date": "2026-12-11",
+  "last_date": "2026-12-14",
   "pending": {
-    "AEP": 0.1,
     "XEL": 0.1,
+    "AEP": 0.1,
     "EXC": 0.1,
     "COST": 0.1,
     "FAST": 0.1,
     "PEP": 0.1,
     "MDLZ": 0.1,
     "MAR": 0.1,
-    "MNST": 0.1,
-    "CTAS": 0.1
+    "CTAS": 0.1,
+    "MNST": 0.1
   },
   "last_applied": {
     "AEP": 0.1,
@@ -31,21 +31,23 @@
   "real_contributed": 0.0,
   "strategy_state": {
     "weights": {
-      "AEP": 0.1,
       "XEL": 0.1,
+      "AEP": 0.1,
       "EXC": 0.1,
       "COST": 0.1,
       "FAST": 0.1,
       "PEP": 0.1,
       "MDLZ": 0.1,
       "MAR": 0.1,
-      "MNST": 0.1,
-      "CTAS": 0.1
+      "CTAS": 0.1,
+      "MNST": 0.1
     },
     "month": [
       2026,
       12
-    ]
+    ],
+    "selected_asof": "2026-12-14",
+    "stale_at_select": []
   },
   "unit": {
     "cash": 0.09999999999990905,
@@ -343,6 +345,11 @@
       "2026-12-11",
       970.5073122327002,
       34.969632873250454
+    ],
+    [
+      "2026-12-14",
+      969.1911281746194,
+      34.9222028171034
     ]
   ]
 }

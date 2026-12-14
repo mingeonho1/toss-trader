@@ -3,18 +3,18 @@
   "name": "resid_mom_ndx",
   "fill_on": "close",
   "start_date": "2026-12-08",
-  "last_date": "2026-12-11",
+  "last_date": "2026-12-14",
   "pending": {
-    "MU": 0.1,
     "AMD": 0.1,
-    "MAR": 0.1,
-    "GILD": 0.1,
+    "MU": 0.1,
     "AMGN": 0.1,
-    "ABNB": 0.1,
+    "MAR": 0.1,
     "TXN": 0.1,
-    "KDP": 0.1,
     "MDLZ": 0.1,
-    "FAST": 0.1
+    "COST": 0.1,
+    "GILD": 0.1,
+    "FAST": 0.1,
+    "BIIB": 0.1
   },
   "last_applied": {
     "MU": 0.1,
@@ -31,21 +31,23 @@
   "real_contributed": 0.0,
   "strategy_state": {
     "weights": {
-      "MU": 0.1,
       "AMD": 0.1,
-      "MAR": 0.1,
-      "GILD": 0.1,
+      "MU": 0.1,
       "AMGN": 0.1,
-      "ABNB": 0.1,
+      "MAR": 0.1,
       "TXN": 0.1,
-      "KDP": 0.1,
       "MDLZ": 0.1,
-      "FAST": 0.1
+      "COST": 0.1,
+      "GILD": 0.1,
+      "FAST": 0.1,
+      "BIIB": 0.1
     },
     "month": [
       2026,
       12
-    ]
+    ],
+    "selected_asof": "2026-12-14",
+    "stale_at_select": []
   },
   "unit": {
     "cash": 0.09999999999990905,
@@ -343,6 +345,11 @@
       "2026-12-11",
       978.602921685735,
       35.26136654723369
+    ],
+    [
+      "2026-12-14",
+      958.081331667444,
+      34.5218497898178
     ]
   ]
 }

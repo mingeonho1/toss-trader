@@ -3,27 +3,59 @@
   "name": "hot_rvol_swing",
   "fill_on": "open",
   "start_date": "2026-09-28",
-  "last_date": "2026-12-11",
+  "last_date": "2026-12-14",
   "pending": {
     "SHOP": 1.0
   },
-  "last_applied": null,
+  "last_applied": {
+    "SHOP": 1.0
+  },
   "strategy_state": {
     "holds": {
-      "SHOP": 0
+      "SHOP": 1
     }
   },
   "unit": {
-    "cash": 1000.0,
+    "cash": 0.009999999999990905,
     "start": 1000.0,
-    "positions": {},
-    "fills": []
+    "positions": {
+      "SHOP": {
+        "qty": 6.194964653354831,
+        "avg": 161.26
+      }
+    },
+    "fills": [
+      {
+        "dt": "2026-12-14",
+        "symbol": "SHOP",
+        "side": "BUY",
+        "qty": 6.194964653354831,
+        "price": 161.26,
+        "fee": 0.99,
+        "realized": 0.0
+      }
+    ]
   },
   "real": {
-    "cash": 36.0,
+    "cash": 0.0,
     "start": 36.0,
-    "positions": {},
-    "fills": []
+    "positions": {
+      "SHOP": {
+        "qty": 0.22305593451568895,
+        "avg": 161.26
+      }
+    },
+    "fills": [
+      {
+        "dt": "2026-12-14",
+        "symbol": "SHOP",
+        "side": "BUY",
+        "qty": 0.22305593451568895,
+        "price": 161.26,
+        "fee": 0.03,
+        "realized": 0.0
+      }
+    ]
   },
   "equity": [
     [
@@ -295,6 +327,11 @@
       "2026-12-11",
       1000.0,
       36.0
+    ],
+    [
+      "2026-12-14",
+      1017.2231960808632,
+      36.62578444747612
     ]
   ],
   "real_contributed": 0.0
