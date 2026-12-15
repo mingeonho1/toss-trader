@@ -3,11 +3,13 @@
   "name": "holygrail_hibeta",
   "fill_on": "close",
   "start_date": "2026-09-28",
-  "last_date": "2026-12-14",
+  "last_date": "2026-12-15",
   "pending": {
     "SHY": 1.0
   },
-  "last_applied": {},
+  "last_applied": {
+    "SHY": 1.0
+  },
   "real_contributed": 0.0,
   "strategy_state": {
     "hib_basket": {
@@ -30,9 +32,14 @@
     "hib_month_stale": []
   },
   "unit": {
-    "cash": 729.7536536520007,
+    "cash": 0.0,
     "start": 1000.0,
-    "positions": {},
+    "positions": {
+      "SHY": {
+        "qty": 8.945198204319027,
+        "avg": 81.5
+      }
+    },
     "fills": [
       {
         "dt": "2026-09-29",
@@ -960,13 +967,27 @@
         "price": 94.8,
         "fee": 0.09,
         "realized": -2.118640892987058
+      },
+      {
+        "dt": "2026-12-15",
+        "symbol": "SHY",
+        "side": "BUY",
+        "qty": 8.945198204319027,
+        "price": 81.5,
+        "fee": 0.72,
+        "realized": 0.0
       }
     ]
   },
   "real": {
-    "cash": 25.51385622327825,
+    "cash": 0.0,
     "start": 36.0,
-    "positions": {},
+    "positions": {
+      "SHY": {
+        "qty": 0.31280805181936505,
+        "avg": 81.5
+      }
+    },
     "fills": [
       {
         "dt": "2026-09-29",
@@ -1858,6 +1879,15 @@
         "price": 94.8,
         "fee": 0.02,
         "realized": -0.07456121931195371
+      },
+      {
+        "dt": "2026-12-15",
+        "symbol": "SHY",
+        "side": "BUY",
+        "qty": 0.31280805181936505,
+        "price": 81.5,
+        "fee": 0.02,
+        "realized": 0.0
       }
     ]
   },
@@ -2136,6 +2166,11 @@
       "2026-12-14",
       729.7536536520007,
       25.51385622327825
+    ],
+    [
+      "2026-12-15",
+      729.0336536520007,
+      25.49385622327825
     ]
   ]
 }

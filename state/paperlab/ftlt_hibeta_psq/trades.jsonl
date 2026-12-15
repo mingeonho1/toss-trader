@@ -90,6 +90,8 @@
 {"book": "unit", "dt": "2026-12-07", "symbol": "NVDA", "side": "SELL", "qty": 0.4254473656765972, "price": 130.87, "fee": 0.07, "realized": -8.921631258238243}
 {"book": "unit", "dt": "2026-12-07", "symbol": "ORCL", "side": "SELL", "qty": 0.5964169046024319, "price": 94.8, "fee": 0.07, "realized": -7.389605448024123}
 {"book": "unit", "dt": "2026-12-07", "symbol": "PSQ", "side": "BUY", "qty": 20.762976390372454, "price": 28.24, "fee": 0.58, "realized": 0.0}
+{"book": "unit", "dt": "2026-12-15", "symbol": "PSQ", "side": "SELL", "qty": 20.762976390372454, "price": 29.02, "fee": 0.63, "realized": 16.19512158449054}
+{"book": "unit", "dt": "2026-12-15", "symbol": "SHY", "side": "BUY", "qty": 7.3780561331117624, "price": 81.5, "fee": 0.6, "realized": 0.0}
 {"book": "real", "dt": "2026-09-29", "symbol": "MU", "side": "BUY", "qty": 0.003380027791339618, "price": 1065.08, "fee": 0.0, "realized": 0.0}
 {"book": "real", "dt": "2026-09-29", "symbol": "AMD", "side": "BUY", "qty": 0.005925243181855588, "price": 607.57, "fee": 0.0, "realized": 0.0}
 {"book": "real", "dt": "2026-09-29", "symbol": "SMCI", "side": "BUY", "qty": 0.08776206728425158, "price": 41.02, "fee": 0.0, "realized": 0.0}
@@ -179,3 +181,5 @@
 {"book": "real", "dt": "2026-12-07", "symbol": "NVDA", "side": "SELL", "qty": 0.014958228350949544, "price": 130.87, "fee": 0.02, "realized": -0.31367404851941194}
 {"book": "real", "dt": "2026-12-07", "symbol": "ORCL", "side": "SELL", "qty": 0.020815909999143362, "price": 94.8, "fee": 0.02, "realized": -0.2579091248893863}
 {"book": "real", "dt": "2026-12-07", "symbol": "PSQ", "side": "BUY", "qty": 0.7233647564332444, "price": 28.24, "fee": 0.02, "realized": 0.0}
+{"book": "real", "dt": "2026-12-15", "symbol": "PSQ", "side": "SELL", "qty": 0.7233647564332444, "price": 29.02, "fee": 0.04, "realized": 0.5642245100179314}
+{"book": "real", "dt": "2026-12-15", "symbol": "SHY", "side": "BUY", "qty": 0.256834910818316, "price": 81.5, "fee": 0.02, "realized": 0.0}
