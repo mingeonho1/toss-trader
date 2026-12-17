@@ -1,6 +1,6 @@
 # 오늘의 판단 (데일리 결정 엔진)
 
-- 생성: `2026-12-16T21:32:34+00:00`  ·  ET 세션: `2026-12-16`  ·  장부: `C:\Users\mingh\github\toss-trader\data\paperlab`
+- 생성: `2026-12-17T21:32:52+00:00`  ·  ET 세션: `2026-12-17`  ·  장부: `C:\Users\mingh\github\toss-trader\data\paperlab`
 - 결정론적 · LLM 없음 · **주문 없음** · 멱등(같은 세션 날짜 재실행 = 동일 결과).
 - 규칙: `docs/loop/decision_rules.md` (사전등록 2026-09-29). 기대치: `docs/loop/backtest_expectations.json`.
 
@@ -14,81 +14,85 @@
 
 | 전략 | 그룹 | 어제 | 오늘 | 사유 |
 |---|---|---|---|---|
-| `buffer_hibeta` | 실계좌 | DEMOTED | **EVALUATING** | DEMOTED→EVALUATING |
+| `buffer_hibeta` | 실계좌 | EVALUATING | **DEMOTED** | z -2.12 < -2.0 at n=58≥42 |
 
 ### 실계좌 (16)
 
 | 전략 | 상태 | n | 누적 | 연환산 | vs QQQ | vs TQQQ | vol | MDD | z | DD비율 |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `mom_top5_ndx` | EVALUATING | 57 | +5.54% | +27.45% | +19.89% | +58.80% | +21.23% | -5.40% | 0.98 | 0.13 |
-| `ep_gap_swing` | EVALUATING | 57 | -4.38% | -18.25% | +10.02% | +48.94% | +12.91% | -7.15% | 0.83 | 0.16 |
-| `ftlt_1x` | EVALUATING | 57 | -5.01% | -20.65% | +9.36% | +48.27% | +31.91% | -15.26% | 0.92 | 0.52 |
-| `overnight_qqq` | EVALUATING | 57 | -8.63% | -33.13% | +5.56% | +44.47% | +23.57% | -11.95% | 1.74 | 0.15 |
-| `qqq_bh` (벤치) | EVALUATING | 57 | -13.49% | -47.92% | +0.00% | +38.92% | +33.30% | -19.90% | 0.00 | 0.57 |
-| `lrs200_qqq` | EVALUATING | 57 | -14.82% | -51.40% | -1.54% | +37.38% | +20.79% | -17.17% | -0.16 | 0.68 |
-| `holygrail_hibeta` | EVALUATING | 57 | -27.11% | -75.89% | -17.12% | +21.80% | +48.47% | -35.27% | -1.54 | 0.68 |
-| `buffer_hibeta` | EVALUATING | 57 | -30.43% | -80.46% | -21.78% | +17.14% | +43.90% | -34.58% | -1.81 | 0.94 |
-| `dualmom_trend_ndx` | WARMUP | 7 | +0.00% | +0.00% | +1.67% | +5.87% | +0.00% | +0.00% | 0.27 | 0.00 |
-| `resid_mom_ndx` | WARMUP | 7 | -3.28% | -75.40% | -1.67% | +2.54% | +30.02% | -5.46% | -0.75 | 0.18 |
-| `lowvol_ndx` | WARMUP | 7 | -4.14% | -83.05% | -2.56% | +1.65% | +10.89% | -4.14% | -0.67 | 0.30 |
-| `hi52_mom_ndx` | WARMUP | 7 | -4.81% | -87.40% | -3.26% | +0.94% | +15.26% | -5.35% | -1.13 | 0.30 |
-| `simple_hibeta` | DEMOTED | 57 | -34.20% | -84.80% | -27.36% | +11.55% | +61.71% | -40.31% | -2.12 | 0.61 |
-| `hibeta_basket` | DEMOTED | 57 | -37.05% | -87.54% | -31.79% | +7.12% | +63.93% | -42.84% | -2.44 | 0.65 |
-| `ftlt_hibeta_psq` | DEMOTED | 57 | -40.00% | -89.96% | -36.58% | +2.33% | +58.73% | -44.26% | -2.49 | 0.89 |
-| `ftlt_hibeta` | DEMOTED | 57 | -40.44% | -90.29% | -37.32% | +1.60% | +54.98% | -42.54% | -2.93 | 0.82 |
+| `mom_top5_ndx` | EVALUATING | 58 | +13.98% | +78.34% | +23.26% | +53.96% | +26.34% | -5.40% | 1.20 | 0.13 |
+| `ftlt_1x` | EVALUATING | 58 | -1.98% | -8.45% | +8.18% | +38.88% | +32.34% | -15.26% | 0.79 | 0.52 |
+| `ep_gap_swing` | EVALUATING | 58 | -4.38% | -17.96% | +5.70% | +36.40% | +12.79% | -7.15% | 0.52 | 0.16 |
+| `overnight_qqq` | EVALUATING | 58 | -7.12% | -27.61% | +2.87% | +33.57% | +23.66% | -11.95% | 1.44 | 0.15 |
+| `qqq_bh` (벤치) | EVALUATING | 58 | -9.67% | -36.22% | +0.00% | +30.70% | +34.36% | -19.90% | 0.00 | 0.57 |
+| `lrs200_qqq` | EVALUATING | 58 | -14.82% | -50.78% | -5.86% | +24.84% | +20.62% | -17.17% | -0.74 | 0.68 |
+| `holygrail_hibeta` | EVALUATING | 58 | -27.24% | -75.49% | -21.63% | +9.08% | +48.05% | -35.27% | -1.85 | 0.68 |
+| `dualmom_trend_ndx` | WARMUP | 8 | +0.00% | +0.00% | -2.65% | -6.66% | +0.00% | +0.00% | -0.55 | 0.00 |
+| `resid_mom_ndx` | WARMUP | 8 | -0.40% | -13.48% | -3.06% | -7.06% | +33.90% | -5.46% | -1.22 | 0.18 |
+| `lowvol_ndx` | WARMUP | 8 | -3.16% | -68.52% | -5.87% | -9.87% | +13.89% | -4.14% | -1.48 | 0.30 |
+| `hi52_mom_ndx` | WARMUP | 8 | -3.87% | -75.84% | -6.60% | -10.61% | +17.34% | -5.35% | -2.14 | 0.30 |
+| `simple_hibeta` | DEMOTED | 58 | -28.35% | -77.10% | -23.17% | +7.54% | +64.14% | -40.31% | -1.82 | 0.61 |
+| `buffer_hibeta` | DEMOTED | 58 | -30.43% | -79.89% | -26.10% | +4.60% | +43.53% | -34.58% | -2.12 | 0.94 |
+| `hibeta_basket` | DEMOTED | 58 | -31.46% | -81.17% | -27.60% | +3.11% | +66.29% | -42.84% | -2.14 | 0.65 |
+| `ftlt_hibeta_psq` | DEMOTED | 58 | -34.81% | -84.92% | -32.61% | -1.91% | +61.29% | -44.26% | -2.24 | 0.89 |
+| `ftlt_hibeta` | DEMOTED | 58 | -35.29% | -85.40% | -33.35% | -2.64% | +57.78% | -42.54% | -2.63 | 0.82 |
 
 ### 레버ETP (14)
 
 | 전략 | 상태 | n | 누적 | 연환산 | vs QQQ | vs TQQQ | vol | MDD | z | DD비율 |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `holy_grail` | EVALUATING | 57 | +22.13% | +145.88% | +34.49% | +73.41% | +108.66% | -46.73% | 0.94 | 0.72 |
-| `hot_rvol_swing` | EVALUATING | 57 | +4.20% | +20.34% | +18.61% | +57.53% | +6.50% | -0.19% | 0.94 | 0.00 |
-| `overnight_tqqq` | EVALUATING | 57 | -6.34% | -25.24% | +8.03% | +46.95% | +68.02% | -23.02% | 1.03 | 0.28 |
-| `rsi2_tqqq` | EVALUATING | 57 | -14.77% | -51.29% | -1.49% | +37.43% | +55.49% | -23.88% | -0.11 | 0.99 |
-| `voltarget_3x` | EVALUATING | 57 | -16.79% | -56.27% | -3.89% | +35.03% | +30.95% | -21.48% | -0.75 | 0.61 |
-| `ftlt` | EVALUATING | 57 | -20.48% | -64.33% | -8.41% | +30.50% | +100.17% | -41.95% | -0.54 | 0.63 |
-| `ftlt_moc` | EVALUATING | 57 | -25.82% | -73.80% | -15.27% | +23.64% | +105.15% | -48.09% | -1.10 | 0.86 |
-| `nine_sig` | EVALUATING | 57 | -25.83% | -73.93% | -15.38% | +23.53% | +51.90% | -32.80% | -1.02 | 0.45 |
-| `lrr_tqqq` | EVALUATING | 57 | -32.68% | -83.15% | -25.08% | +13.84% | +62.35% | -40.11% | -1.67 | 0.81 |
-| `sma200_buffer_tqqq` | EVALUATING | 57 | -32.68% | -83.15% | -25.08% | +13.84% | +62.35% | -40.11% | -1.66 | 0.85 |
-| `lrr_tqqq_sqqq` | EVALUATING | 57 | -32.71% | -83.19% | -25.13% | +13.79% | +101.08% | -47.37% | -0.73 | 0.72 |
-| `lrs200_tqqq` | DEMOTED | 57 | -40.47% | -90.31% | -37.37% | +1.54% | +64.66% | -45.21% | -2.38 | 0.74 |
-| `simple_rsi_uvxy` | DEMOTED | 57 | -41.38% | -90.96% | -38.92% | +0.00% | +97.70% | -51.10% | -1.96 | 0.63 |
-| `tqqq_bh` (벤치) | DEMOTED | 57 | -41.38% | -90.96% | -38.92% | +0.00% | +97.70% | -51.10% | -1.93 | 0.63 |
+| `holy_grail` | EVALUATING | 58 | +21.42% | +135.82% | +29.58% | +60.28% | +107.72% | -46.73% | 0.75 | 0.72 |
+| `hot_rvol_swing` | EVALUATING | 58 | +3.18% | +14.86% | +13.31% | +44.01% | +6.81% | -1.16% | 0.65 | 0.02 |
+| `overnight_tqqq` | EVALUATING | 58 | -1.32% | -5.39% | +8.92% | +39.63% | +68.33% | -23.02% | 1.09 | 0.28 |
+| `ftlt` | EVALUATING | 58 | -12.78% | -45.36% | -3.50% | +27.20% | +101.31% | -41.95% | -0.36 | 0.63 |
+| `rsi2_tqqq` | EVALUATING | 58 | -14.77% | -50.67% | -5.81% | +24.90% | +55.00% | -23.88% | -0.46 | 0.99 |
+| `voltarget_3x` | EVALUATING | 58 | -14.81% | -50.76% | -5.85% | +24.85% | +31.18% | -21.48% | -1.06 | 0.61 |
+| `nine_sig` | EVALUATING | 58 | -21.01% | -64.75% | -13.41% | +17.29% | +53.38% | -32.80% | -0.89 | 0.45 |
+| `ftlt_moc` | EVALUATING | 58 | -26.40% | -74.10% | -20.38% | +10.32% | +104.23% | -48.09% | -1.29 | 0.86 |
+| `lrr_tqqq` | EVALUATING | 58 | -32.68% | -82.62% | -29.40% | +1.30% | +61.82% | -40.11% | -1.92 | 0.81 |
+| `sma200_buffer_tqqq` | EVALUATING | 58 | -32.68% | -82.62% | -29.40% | +1.30% | +61.82% | -40.11% | -1.90 | 0.85 |
+| `lrr_tqqq_sqqq` | EVALUATING | 58 | -41.70% | -90.80% | -43.78% | -13.08% | +104.14% | -47.37% | -1.27 | 0.72 |
+| `simple_rsi_uvxy` | DEMOTED | 58 | -33.55% | -83.59% | -30.70% | +0.00% | +100.84% | -51.10% | -1.57 | 0.63 |
+| `tqqq_bh` (벤치) | DEMOTED | 58 | -33.55% | -83.59% | -30.70% | +0.00% | +100.84% | -51.10% | -1.53 | 0.63 |
+| `lrs200_tqqq` | DEMOTED | 58 | -40.47% | -89.91% | -41.70% | -10.99% | +64.12% | -45.21% | -2.61 | 0.74 |
 
 ### 탐색 (1)
 
 | 전략 | 상태 | n | 누적 | 연환산 | vs QQQ | vs TQQQ | vol | MDD | z | DD비율 |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `btc_proxy_mstr_coin` | EVALUATING | 57 | -30.47% | -80.51% | -21.84% | +17.07% | +51.43% | -32.22% | -1.04 | 0.67 |
+| `btc_proxy_mstr_coin` | EVALUATING | 58 | -30.47% | -79.94% | -26.17% | +4.54% | +50.99% | -32.22% | -1.28 | 0.67 |
 
 ## 방출된 작업요청 (data/loop/requests.jsonl)
 
-- `investigate_divergence` {"strategy": "ftlt_hibeta", "z": -2.9282}
-- `investigate_divergence` {"strategy": "ftlt_hibeta_psq", "z": -2.4937}
-- `investigate_divergence` {"strategy": "hibeta_basket", "z": -2.4404}
-- `investigate_divergence` {"strategy": "lrs200_tqqq", "z": -2.3756}
-- `investigate_divergence` {"strategy": "simple_hibeta", "z": -2.1209}
+- `investigate_divergence` {"strategy": "buffer_hibeta", "z": -2.1151}
+- `investigate_divergence` {"strategy": "ftlt_hibeta", "z": -2.6302}
+- `investigate_divergence` {"strategy": "ftlt_hibeta_psq", "z": -2.2383}
+- `investigate_divergence` {"strategy": "hibeta_basket", "z": -2.1432}
+- `investigate_divergence` {"strategy": "lrs200_tqqq", "z": -2.6106}
+- `regime_note` {"qqq_return": 0.0432, "reason": "QQQ moved 3%+ today"}
 
 ## 주의
 
 - 상태·지표는 페이퍼 장부만으로 산출(실주문 없음). 실거래 전환은 부록 v3대로 사용자 승인 필요.
 - vs QQQ/TQQQ 는 **누적 로그 초과**. z 는 백테스트 기대 대비 표준화 점수(z<0 = 기대 미달).
 
-## 🤖 LLM 판단 (gpt-6-astra)
+## 🤖 LLM 판단 (claude-opus-5-5)
 
-- 상태: **채택(accepted)** · 모델 `gpt-6-astra` · 시도 1회 · prompt_hash `030407c874b4eff9`
-- 입장(stance): **hold_dca** · 추천 전략: `None` · 슬리브 0.0% · confidence 0.99
-- 무엇이 바뀌었나: 전일 대비 유일한 상태 변경은 buffer_hibeta의 DEMOTED→EVALUATING이다. 현재 z=-1.8149지만 누적손실 -30.43%, dd_ratio=0.9396으로 회복 확정이나 추천 자격 획득을 뜻하지 않는다. mom_top5_ndx는 전일과 동일하게 비실행 EVALUATING이다. ftlt_hibeta의 z는 -2.7930→-2.9282, ftlt_hibeta_psq는 -2.3760→-2.4937로 악화한 반면, hibeta_basket은 -2.7307→-2.4404, simple_hibeta는 -2.4194→-2.1209로 개선됐다. overnight_qqq는 누적손실이 전일 약 -9.76%에서 -8.63%로 축소됐지만 z는 1.8230→1.7410으로 낮아졌다. 전일 전체 지표가 없어 나머지 일간 손익 변화는 판단하지 않는다.
-- 판단 근거: 추천 가능한 retail 전략 중 CANDIDATE 또는 LIVE_READY가 없어 전략 배분을 보류한다. mom_top5_ndx는 누적수익률 +5.54%, z=0.9845지만 EVALUATING이므로 추천할 수 없다. 고베타 전략들의 반복되는 하방 괴리는 불리한 공통 노출·레짐을 우선 조사할 근거이나, 상관된 전략을 독립 증거로 계산해서는 안 된다. 비용 원장과 노출별 손익이 없어 수수료 주도 손실이나 지속적인 레짐 변화를 확정할 수 없다. overnight_qqq의 상방 괴리는 노이즈를 우선 가설로 유지한다. 추가 강등 근거는 부족하며, confidence는 추천 보류 판단에 대한 확신이다.
+- 상태: **채택(accepted)** · 모델 `claude-opus-5-5` · 시도 2회 · prompt_hash `253c8113c730f3bd`
+- codex(gpt-6-astra) 실패 → Claude 폴백 · 사유: rc=1: chase more credits or try again at Dec 22nd, 2026 8:45 AM.
+ERROR: You’ve hit your usage limit. Visit https://chatgpt.com/settings/usage to purchase more credits or try again at Dec 22nd, 2026 8:45 AM.
+- 입장(stance): **hold_dca** · 추천 전략: `None` · 슬리브 0.0% · confidence 0.78
+- 무엇이 바뀌었나: buffer_hibeta가 EVALUATING에서 DEMOTED로 강등됐다(z -2.12 < -2.0, n=58). 12-16에 DEMOTED에서 EVALUATING으로 복귀한 지 1세션 만이어서, 경계값 근처에서 상태가 왕복하는 패턴이 나타났다. QQQ는 당일 +4.32% 급등했다(regime_note). 고베타 계열의 z는 전일 대비 대체로 개선됐다(ftlt_hibeta -2.93→-2.63, ftlt_hibeta_psq -2.49→-2.24, hibeta_basket -2.44→-2.14). 반면 lrs200_tqqq는 -2.38→-2.61로 악화됐다. 추천 슬롯은 retail mom_top5_ndx, leverage holy_grail로 변동이 없고, 둘 다 actionable=false다.
+- 판단 근거: 결정론적 상태 기준으로 실계좌(retail) 그룹에 CANDIDATE나 LIVE_READY 전략이 없다. 따라서 추천할 수 없고 hold_dca를 유지한다. retail 선두인 mom_top5_ndx는 n=58, cum +13.98%, excess_qqq +23.26%, z=1.20, mdd -5.40%다. 백테스트 기대(연 로그 초과수익 +0.246) 방향과 같아 양호하지만 아직 EVALUATING 상태다. 지난 루프 감사에서 점프는 CONFIRMED로 확인됐다. 그래도 같은 기간 QQQ가 -9.67%인 하락 구간에서 나온 성과다. 표본도 n=58로 짧아 이 수치를 레짐 우위로 일반화하기는 이르다. 노이즈 가능성도 배제할 수 없다. 고베타 계열(buffer_hibeta z=-2.12, ftlt_hibeta -2.63, ftlt_hibeta_psq -2.24, hibeta_basket -2.14)의 하방 괴리는 계속되고 있다. 수수료 구조(≤$10 매수 무료, 매도 최소 $0.01)를 감안하면 비용으로 설명할 규모가 아니다. QQQ 하락 구간(-9.67%)에서 고베타 노출이 손실을 키운 것, 즉 레짐·노출 효과가 주된 가설이다. 이 전략들은 상관돼 있어 독립 증거로 중복 계산하지 않는다. 오늘 QQQ +4.32% 급등에도 고베타 계열의 z는 개선됐지만 여전히 -2를 밑돈다. ep_gap_swing(z 0.52), ftlt_1x(z 0.79), overnight_qqq(z 1.44)는 QQQ 대비 상대 성과가 양수다. 그러나 절대 누적수익은 모두 음수이고 상태도 EVALUATING이라 추천 근거가 되지 않는다. 레버리지 그룹(holy_grail 등)과 벤치마크·_moc·explore 그룹은 규칙상 추천 대상에서 제외된다.
 - 관찰 항목:
-  - buffer_hibeta의 평가 복귀 지속 여부와 낙폭·방어 신호를 확인한다.
-  - mom_top5_ndx는 관찰만 유지하며 결정론적 추천 자격과 미결 감사 결과를 확인한다.
-  - dualmom_trend_ndx는 n=7, 누적수익률·변동성 0이 정상적인 현금 대기인지 기존 감사에서 확인한다.
-  - 비용·규제 변경은 scout_intel에서도 미확정이므로 제공된 하드 제약을 유지한다.
+  - mom_top5_ndx: z 1.20, cum +13.98%를 유지하며 CANDIDATE 승격 조건에 도달하는지, 급등일 이후 상대성과가 유지되는지
+  - buffer_hibeta: z가 -2.0 경계에서 DEMOTED↔EVALUATING을 반복하는지(히스테리시스 폭 점검)
+  - 고베타 묶음(ftlt_hibeta, ftlt_hibeta_psq, hibeta_basket, simple_hibeta): QQQ 반등 국면에서 하방 괴리가 축소되는지
+  - WARMUP 신규 전략(dualmom_trend_ndx cum 0·vol 0 대기, hi52_mom_ndx z -2.14, lowvol_ndx, resid_mom_ndx) n=8: 초기 표본 노이즈로 보고 판단 보류
+  - QQQ ±3% 급변일이 잦은 고변동 구간이 이어지는지
 - 적용된 강등: 없음
 - LLM 방출 요청(requests.jsonl · source=llm):
-  - `audit` [high]  — 기존 고우선순위 감사에 병합한다. 전일 전체 지표, 최신 원천 가격·장부·n 산식과 지연 경보 해소 결과를 확보한다. mom_top5_ndx의 신호·체결·손익 경로와 dualmom_trend_ndx의 정상 대기를 확인한다. 거래별 비용 전후 손익으로 ≤$10 매수 무료, 매도 SEC/TAF 최소 $0.01, 주간 환전 0.05% 적용 및 중복 차감을 검증한다.
-  - `investigate_divergence` [high] ftlt_hibeta — 기존 고베타 묶음 조사에 병합한다. ftlt_hibeta·ftlt_hibeta_psq의 z 악화와 hibeta_basket·simple_hibeta의 개선, buffer_hibeta의 평가 복귀를 공통 보유 노출, 방어 신호 발생·집행, 비용 및 잔차로 분해한다. 불리한 노출·레짐을 우선 검증하되 노이즈와 계산 오류를 배제하지 않고 동행을 독립 증거로 중복 계산하지 않는다.
-  - `investigate_divergence` [medium] overnight_qqq — 기존 조사를 n=57, 누적수익률 -8.63%, z=1.7410으로 병합 갱신한다. 전일 대비 절대손실 축소와 상방 괴리 축소를 구분한다. 음의 백테스트 기대와 기간·수익률 정의·체결 시각·비용·노출 조건을 맞춰 비교하고 노이즈·비용·시장 노출 기여를 분리한다. 구조적 개선 판단은 보류한다.
+  - `audit` [low] buffer_hibeta — buffer_hibeta가 12-16에 DEMOTED에서 EVALUATING으로 복귀한 뒤 12-17에 다시 DEMOTED(z -2.12)로 돌아가 1세션 만에 상태가 왕복했다. 강등 임계 -2.0과 복귀 조건 사이의 히스테리시스 폭이 충분한지, 복귀 판정이 n·z 산식과 일치하는지 확인한다.
+  - `investigate_divergence` [medium] hibeta_basket — 기존 고베타 묶음 조사에 병합한다. 12-17 기준 buffer_hibeta z -2.12, ftlt_hibeta z -2.63, ftlt_hibeta_psq z -2.24, hibeta_basket z -2.14로 QQQ +4.32% 급등일에 괴리가 축소됐다. 반등 국면에서 고베타 노출이 회복을 키우는지, 방어 신호 때문에 반등을 놓치는지 분해한다. 상관된 전략들을 독립 증거로 중복 계산하지 않는다.
+  - `regime_note` [medium]  — 오늘 열린 QQQ +4.32% 급등 요청에 병합한다. 최근 ±3% 이상 급변일(11-05, 11-09, 11-20, 11-23, 12-10, 12-17)이 반복된다. retail 전략의 노출·현금 비중별 일간 손익을 대조해 고변동 구간 민감도를 기록하되, 레짐 전환이나 외부 원인을 단정하지 않는다.
 - 에이전트 루프 킥: kicked (TossTrader-AgentLoop)
