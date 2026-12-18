@@ -1,6 +1,6 @@
 {
-  "session_date": "2026-12-17",
-  "generated": "2026-12-17T21:32:52+00:00",
+  "session_date": "2026-12-18",
+  "generated": "2026-12-18T21:32:49+00:00",
   "books_dir": "C:\\Users\\mingh\\github\\toss-trader\\data\\paperlab",
   "states": {
     "btc_proxy_mstr_coin": "EVALUATING",
@@ -37,7 +37,7 @@
   },
   "prev_states": {
     "btc_proxy_mstr_coin": "EVALUATING",
-    "buffer_hibeta": "EVALUATING",
+    "buffer_hibeta": "DEMOTED",
     "dualmom_trend_ndx": "WARMUP",
     "ep_gap_swing": "EVALUATING",
     "ftlt": "EVALUATING",

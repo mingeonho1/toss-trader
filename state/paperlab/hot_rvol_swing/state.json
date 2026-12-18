@@ -3,17 +3,13 @@
   "name": "hot_rvol_swing",
   "fill_on": "open",
   "start_date": "2026-09-28",
-  "last_date": "2026-12-17",
-  "pending": {
-    "SHOP": 1.0
-  },
+  "last_date": "2026-12-18",
+  "pending": {},
   "last_applied": {
     "SHOP": 1.0
   },
   "strategy_state": {
-    "holds": {
-      "SHOP": 4
-    }
+    "holds": {}
   },
   "unit": {
     "cash": 0.009999999999990905,
@@ -347,6 +343,11 @@
       "2026-12-17",
       1031.8433126627806,
       37.152196452933154
+    ],
+    [
+      "2026-12-18",
+      1027.1970891727647,
+      36.98490450204638
     ]
   ],
   "real_contributed": 0.0

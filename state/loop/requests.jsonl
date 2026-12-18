@@ -187,3 +187,10 @@
 {"type": "audit", "strategy": "buffer_hibeta", "reason": "buffer_hibeta가 12-16에 DEMOTED에서 EVALUATING으로 복귀한 뒤 12-17에 다시 DEMOTED(z -2.12)로 돌아가 1세션 만에 상태가 왕복했다. 강등 임계 -2.0과 복귀 조건 사이의 히스테리시스 폭이 충분한지, 복귀 판정이 n·z 산식과 일치하는지 확인한다.", "priority": "low", "source": "llm", "session_date": "2026-12-17"}
 {"type": "investigate_divergence", "strategy": "hibeta_basket", "reason": "기존 고베타 묶음 조사에 병합한다. 12-17 기준 buffer_hibeta z -2.12, ftlt_hibeta z -2.63, ftlt_hibeta_psq z -2.24, hibeta_basket z -2.14로 QQQ +4.32% 급등일에 괴리가 축소됐다. 반등 국면에서 고베타 노출이 회복을 키우는지, 방어 신호 때문에 반등을 놓치는지 분해한다. 상관된 전략들을 독립 증거로 중복 계산하지 않는다.", "priority": "medium", "source": "llm", "session_date": "2026-12-17"}
 {"type": "regime_note", "strategy": null, "reason": "오늘 열린 QQQ +4.32% 급등 요청에 병합한다. 최근 ±3% 이상 급변일(11-05, 11-09, 11-20, 11-23, 12-10, 12-17)이 반복된다. retail 전략의 노출·현금 비중별 일간 손익을 대조해 고변동 구간 민감도를 기록하되, 레짐 전환이나 외부 원인을 단정하지 않는다.", "priority": "medium", "source": "llm", "session_date": "2026-12-17"}
+{"type": "investigate_divergence", "strategy": "buffer_hibeta", "z": -2.2136, "session_date": "2026-12-18"}
+{"type": "investigate_divergence", "strategy": "ftlt_hibeta", "z": -2.7562, "session_date": "2026-12-18"}
+{"type": "investigate_divergence", "strategy": "ftlt_hibeta_psq", "z": -2.347, "session_date": "2026-12-18"}
+{"type": "investigate_divergence", "strategy": "hibeta_basket", "z": -2.2231, "session_date": "2026-12-18"}
+{"type": "investigate_divergence", "strategy": "lrs200_tqqq", "z": -2.6825, "session_date": "2026-12-18"}
+{"type": "audit", "strategy": "holygrail_hibeta", "reason": "z -1.98로 강등 임계 바로 위에 있다. 다른 고베타 전략과 공통 노출인지 확인하고, 임계 근처에서 상태가 왕복하지 않도록 기존 buffer_hibeta 히스테리시스 감사와 묶어 점검한다.", "priority": "low", "source": "llm", "session_date": "2026-12-18"}
+{"type": "investigate_divergence", "strategy": "hibeta_basket", "reason": "기존 고베타 묶음 조사에 병합한다. 12-18 기준 buffer_hibeta z -2.21, ftlt_hibeta z -2.76, ftlt_hibeta_psq z -2.35, hibeta_basket z -2.22로 전일 급등일의 괴리 축소가 일부 되돌려졌다. 하락일과 반등일의 비대칭 민감도(하락 증폭 대비 반등 포착)를 노출, 방어 신호, 비용, 잔차로 분해한다. 상관된 전략을 독립 증거로 중복 계산하지 않는다.", "priority": "medium", "source": "llm", "session_date": "2026-12-18"}
