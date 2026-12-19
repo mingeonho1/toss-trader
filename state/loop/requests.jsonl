@@ -192,5 +192,4 @@
 {"type": "investigate_divergence", "strategy": "ftlt_hibeta_psq", "z": -2.347, "session_date": "2026-12-18"}
 {"type": "investigate_divergence", "strategy": "hibeta_basket", "z": -2.2231, "session_date": "2026-12-18"}
 {"type": "investigate_divergence", "strategy": "lrs200_tqqq", "z": -2.6825, "session_date": "2026-12-18"}
-{"type": "audit", "strategy": "holygrail_hibeta", "reason": "z -1.98로 강등 임계 바로 위에 있다. 다른 고베타 전략과 공통 노출인지 확인하고, 임계 근처에서 상태가 왕복하지 않도록 기존 buffer_hibeta 히스테리시스 감사와 묶어 점검한다.", "priority": "low", "source": "llm", "session_date": "2026-12-18"}
-{"type": "investigate_divergence", "strategy": "hibeta_basket", "reason": "기존 고베타 묶음 조사에 병합한다. 12-18 기준 buffer_hibeta z -2.21, ftlt_hibeta z -2.76, ftlt_hibeta_psq z -2.35, hibeta_basket z -2.22로 전일 급등일의 괴리 축소가 일부 되돌려졌다. 하락일과 반등일의 비대칭 민감도(하락 증폭 대비 반등 포착)를 노출, 방어 신호, 비용, 잔차로 분해한다. 상관된 전략을 독립 증거로 중복 계산하지 않는다.", "priority": "medium", "source": "llm", "session_date": "2026-12-18"}
+{"type": "investigate_divergence", "strategy": "holygrail_hibeta", "reason": "z=-1.98로 강등 임계에 근접했다. 기존 고베타 묶음 조사에 병합하고, 방어 신호 발생·집행이 다른 고베타 전략과 어떻게 다른지 비용 전후 손익으로 분해한다. 상관된 전략은 독립 증거로 중복 계산하지 않는다.", "priority": "medium", "source": "llm", "session_date": "2026-12-18"}
