@@ -1,6 +1,6 @@
 # 오늘의 판단 (데일리 결정 엔진)
 
-- 생성: `2026-12-19T21:32:31+00:00`  ·  ET 세션: `2026-12-18`  ·  장부: `C:\Users\mingh\github\toss-trader\data\paperlab`
+- 생성: `2026-12-20T21:32:40+00:00`  ·  ET 세션: `2026-12-18`  ·  장부: `C:\Users\mingh\github\toss-trader\data\paperlab`
 - 결정론적 · LLM 없음 · **주문 없음** · 멱등(같은 세션 날짜 재실행 = 동일 결과).
 - 규칙: `docs/loop/decision_rules.md` (사전등록 2026-09-29). 기대치: `docs/loop/backtest_expectations.json`.
 
@@ -73,20 +73,20 @@
 - 상태·지표는 페이퍼 장부만으로 산출(실주문 없음). 실거래 전환은 부록 v3대로 사용자 승인 필요.
 - vs QQQ/TQQQ 는 **누적 로그 초과**. z 는 백테스트 기대 대비 표준화 점수(z<0 = 기대 미달).
 
-## 🤖 LLM 판단 (claude-opus-5-5)
+## 🤖 LLM 판단 (gpt-6-astra)
 
-- 상태: **채택(accepted)** · 모델 `claude-opus-5-5` · 시도 2회 · prompt_hash `633123df3dff1324`
-- codex(gpt-6-astra) 실패 → Claude 폴백 · 사유: rc=1: chase more credits or try again at Dec 22nd, 2026 8:45 AM.
-ERROR: You’ve hit your usage limit. Visit https://chatgpt.com/settings/usage to purchase more credits or try again at Dec 22nd, 2026 8:45 AM.
-- 입장(stance): **hold_dca** · 추천 전략: `None` · 슬리브 0.0% · confidence 0.8
-- 무엇이 바뀌었나: 오늘(2026-12-18 세션)은 결정론적 상태 전이가 없습니다. 추천 선두도 retail mom_top5_ndx, leverage holy_grail로 어제와 같으며 둘 다 실행 불가(EVALUATING)입니다. buffer_hibeta는 전일 재강등 이후 z가 -2.12에서 -2.21로 소폭 악화돼 DEMOTED를 유지합니다. ftlt_hibeta(z -2.63→-2.76)와 hibeta_basket(-2.14→-2.22)도 12-17 급등일에 줄었던 괴리가 다시 소폭 벌어졌습니다. 편성 변경 근거는 없습니다.
-- 판단 근거: 실계좌(retail) 그룹에는 CANDIDATE나 LIVE_READY 상태인 전략이 하나도 없습니다. 그래서 규칙상 추천할 수 없고 hold_dca를 유지합니다. 결정론적 선두는 mom_top5_ndx입니다(EVALUATING, n=59, 누적 +14.5%, excess_qqq +22.2%, z=1.11, mdd -5.4%). 백테스트 기대(연 로그 초과수익 +24.6%)보다 위쪽으로 벗어나 있지만, 59세션 표본에서 z≈1.1은 노이즈 범위입니다. 승격 근거로 쓰지 않습니다. 고베타 묶음(buffer_hibeta, ftlt_hibeta, ftlt_hibeta_psq, hibeta_basket, simple_hibeta)은 모두 DEMOTED이고 z는 -1.9~-2.8입니다. 같은 기간 QQQ 누적 -8.2%, 최근 ±3% 급변일 반복을 보면, 하락·고변동 구간에서 고베타 노출이 증폭된 레짐 요인이 주 원인으로 보입니다. 다만 이 전략들은 서로 상관돼 있어 독립 증거로 중복 계산하지 않습니다. 비용 요인은 작다고 봅니다. 정찰 결과 수수료·환전 가정에 변경이 없고 TAF는 최소 $0.01 수준입니다. holygrail_hibeta(EVALUATING, z=-1.98)는 강등 임계 -2.0에 바짝 붙어 있습니다. 하지만 결정론 규칙이 아직 강등하지 않았고 같은 묶음과 상관도 높아 추가 강등 오버라이드는 하지 않고 감시만 합니다. WARMUP 신규 4종(dualmom_trend_ndx, hi52_mom_ndx, lowvol_ndx, resid_mom_ndx)은 n=9라 판단할 수 없습니다.
+- 상태: **채택(accepted)** · 모델 `gpt-6-astra` · 시도 1회 · prompt_hash `60d858b7f7f02ac4`
+- 입장(stance): **hold_dca** · 추천 전략: `None` · 슬리브 0.0% · confidence 0.99
+- 무엇이 바뀌었나: 12-17 대비 상태 변경은 없고 mom_top5_ndx의 EVALUATING·비실행 상태가 유지됐다. buffer_hibeta는 전일 재강등 이후 DEMOTED를 유지하며 z가 -2.1151에서 -2.2136으로 악화했다. ftlt_hibeta는 -2.6302→-2.7562, ftlt_hibeta_psq는 -2.2383→-2.3470, hibeta_basket은 -2.1432→-2.2231로 하방 괴리가 확대됐다. 전일 전체 성과 지표가 없어 일간 손익이나 최대낙폭 변화는 판정하지 않는다. 상태 변경이 없다는 사실이 성과 불변을 뜻하지 않는다.
+- 판단 근거: 추천 가능한 retail 전략 중 CANDIDATE 또는 LIVE_READY가 없어 전략 배분을 보류한다. mom_top5_ndx는 누적수익률 +14.51%, 최대낙폭 -5.40%, z=1.1076이지만 EVALUATING이므로 추천할 수 없다. 고베타 전략들의 반복되는 하방 괴리는 불리한 공통 노출·레짐 민감도를 우선 조사할 근거이나, 상관된 전략을 독립 증거로 볼 수 없고 비용·체결·데이터 오류도 배제되지 않았다. overnight_qqq의 z=1.2109는 음의 백테스트 기대 대비 상대적인 상방 괴리이며, 누적수익률은 -7.62%다. 구조적 개선보다 노이즈를 우선 가설로 유지한다. 비용 원장이 없어 수수료 기여는 정량 판정할 수 없다. confidence는 추천 보류 판단에 대한 확신이며 원인 규명에 대한 확신은 아니다.
 - 관찰 항목:
-  - holygrail_hibeta z=-1.98: 강등 임계 -2.0 근접, 다음 세션 결정론적 강등 가능성
-  - mom_top5_ndx: 상방 괴리(z 1.11) 지속 여부와 CANDIDATE 승격 조건 충족 시점
-  - buffer_hibeta: DEMOTED↔EVALUATING 왕복 재발 여부(히스테리시스 감사 미결)
-  - WARMUP 4종(dualmom_trend_ndx cum 0·vol 0 현금 대기 정상 여부 포함) n 누적 추이
-  - 2027-01-01 FINRA TAF 재개 시 소액 매도 비용 가정 복귀 확인
+  - mom_top5_ndx: 평가 상태 유지 여부와 신호·체결·손익 경로 검증 결과.
+  - holygrail_hibeta: z=-1.9808의 하방 괴리 추이. 임계 근접만으로 추가 강등하지 않는다.
+  - hi52_mom_ndx: z=-2.3229이나 n=9인 WARMUP 표본이므로 장기 부진으로 확정하지 않는다.
+  - dualmom_trend_ndx: n=9에서 누적수익률·변동성 0이 정상 현금 대기인지 확인.
+  - 비용·규제 변경은 확인되지 않은 정보로 가정을 바꾸지 않는다. 엔진은 실주문을 실행하지 않는다.
 - 적용된 강등: 없음
 - LLM 방출 요청(requests.jsonl · source=llm):
-  - `investigate_divergence` [medium] holygrail_hibeta — z=-1.98로 강등 임계에 근접했다. 기존 고베타 묶음 조사에 병합하고, 방어 신호 발생·집행이 다른 고베타 전략과 어떻게 다른지 비용 전후 손익으로 분해한다. 상관된 전략은 독립 증거로 중복 계산하지 않는다.
+  - `audit` [high]  — 기존 고우선순위 감사에 병합한다. 12-17 전체 지표와 12-18 원천 가격·장부 최종일·n 산식을 확보하고 지연 경보 해소 결과를 보고한다. 주말 생성 시각만으로 지연을 단정하지 않는다. mom_top5_ndx의 손익 경로와 dualmom_trend_ndx의 정상 대기를 검증하고, 거래별 비용 전후 손익으로 ≤$10 매수 무료·매도 SEC/TAF 최소 $0.01·주간 환전 0.05% 적용 및 중복 차감을 확인한다.
+  - `investigate_divergence` [high] ftlt_hibeta — 오늘 및 기존 고베타 묶음 조사에 병합한다. ftlt_hibeta, ftlt_hibeta_psq, buffer_hibeta, hibeta_basket의 전일 대비 z 악화를 공통 보유 노출, 방어 신호 발생·집행, 비용 및 잔차로 분해한다. 불리한 노출·레짐 민감도를 우선 검증하되 지속적인 레짐 전환이나 수수료 주도 손실을 확정하지 않는다. 상관된 전략은 독립 증거로 중복 계산하지 않는다.
+  - `investigate_divergence` [medium] overnight_qqq — 기존 조사를 n=59, 누적수익률 -7.62%, z=1.2109로 병합 갱신한다. 백테스트의 음의 기대와 기간·수익률 정의·체결 시각·비용·노출 조건을 맞춰 비교하고 노이즈·비용·시장 노출 기여를 분리한다. 전일 지표가 없으므로 전일 대비 개선·악화를 추정하지 않는다.
