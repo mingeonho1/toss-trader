@@ -115,6 +115,8 @@
 {"book": "unit", "dt": "2026-12-17", "symbol": "QQQ", "side": "BUY", "qty": 1.392053414888999, "price": 667.21, "fee": 0.73, "realized": 0.0}
 {"book": "unit", "dt": "2026-12-18", "symbol": "QQQ", "side": "SELL", "qty": 1.392053414888999, "price": 664.82, "fee": 0.9500000000000001, "realized": -3.3270076615846884}
 {"book": "unit", "dt": "2026-12-18", "symbol": "QQQ", "side": "BUY", "qty": 1.3629368259881443, "price": 677.79, "fee": 0.73, "realized": 0.0}
+{"book": "unit", "dt": "2026-12-21", "symbol": "QQQ", "side": "SELL", "qty": 1.3629368259881443, "price": 679.94, "fee": 0.9500000000000001, "realized": 2.930314175874634}
+{"book": "unit", "dt": "2026-12-21", "symbol": "QQQ", "side": "BUY", "qty": 1.364258189606045, "price": 678.05, "fee": 0.73, "realized": 0.0}
 {"book": "real", "dt": "2026-09-28", "symbol": "QQQ", "side": "BUY", "qty": 0.04887784611624781, "price": 736.53, "fee": 0.0, "realized": 0.0}
 {"book": "real", "dt": "2026-09-29", "symbol": "QQQ", "side": "SELL", "qty": 0.04887784611624781, "price": 740.145, "fee": 0.05, "realized": 0.17669341371023628}
 {"book": "real", "dt": "2026-09-29", "symbol": "QQQ", "side": "BUY", "qty": 0.04895680269634009, "price": 737.93, "fee": 0.0, "realized": 0.0}
@@ -232,3 +234,5 @@
 {"book": "real", "dt": "2026-12-17", "symbol": "QQQ", "side": "BUY", "qty": 0.051238858010477784, "price": 667.21, "fee": 0.0, "realized": 0.0}
 {"book": "real", "dt": "2026-12-18", "symbol": "QQQ", "side": "SELL", "qty": 0.051238858010477784, "price": 664.82, "fee": 0.05, "realized": -0.1224608706450412}
 {"book": "real", "dt": "2026-12-18", "symbol": "QQQ", "side": "BUY", "qty": 0.05018459638313614, "price": 677.79, "fee": 0.0, "realized": 0.0}
+{"book": "real", "dt": "2026-12-21", "symbol": "QQQ", "side": "SELL", "qty": 0.05018459638313614, "price": 679.94, "fee": 0.05, "realized": 0.10789688222374726}
+{"book": "real", "dt": "2026-12-21", "symbol": "QQQ", "side": "BUY", "qty": 0.05025074030639274, "price": 678.05, "fee": 0.0, "realized": 0.0}

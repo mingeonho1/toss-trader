@@ -1,2 +1,4 @@
 {"book": "unit", "dt": "2026-12-14", "symbol": "SHOP", "side": "BUY", "qty": 6.194964653354831, "price": 161.26, "fee": 0.99, "realized": 0.0}
+{"book": "unit", "dt": "2026-12-21", "symbol": "SHOP", "side": "SELL", "qty": 6.194964653354831, "price": 166.9, "fee": 1.07, "realized": 34.93960064492134}
 {"book": "real", "dt": "2026-12-14", "symbol": "SHOP", "side": "BUY", "qty": 0.22305593451568895, "price": 161.26, "fee": 0.03, "realized": 0.0}
+{"book": "real", "dt": "2026-12-21", "symbol": "SHOP", "side": "SELL", "qty": 0.22305593451568895, "price": 166.9, "fee": 0.05, "realized": 1.2580354706684889}
