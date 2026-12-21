@@ -324,7 +324,8 @@ def _book_metrics(start_equity: float, curve: Sequence[tuple[date, float]],
                   trades: int, fees: float) -> BookMetrics:
     vals = [v for _, v in curve]
     equity = vals[-1] if vals else start_equity
-    total = (equity / vals[0] - 1.0) if vals and vals[0] > 0 else None
+    # 기준 = 시작자본(첫 장부값 아님). 첫날 매수 수수료를 손실에 포함 — 결정 엔진(감사 F4)과 같은 기준.
+    total = (equity / start_equity - 1.0) if vals and start_equity > 0 else None
     today = (vals[-1] / vals[-2] - 1.0) if len(vals) >= 2 and vals[-2] > 0 else None
     return BookMetrics(start_equity=start_equity, equity=equity, total_return=total,
                        today_return=today, cagr=cagr_from_curve(curve),

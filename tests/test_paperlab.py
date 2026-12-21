@@ -192,5 +192,16 @@ class IdempotencyTest(unittest.TestCase):
         self.assertEqual(s2["last_date"], last)
 
 
+class BookMetricsBaselineTest(unittest.TestCase):
+    """누적수익 기준은 시작자본 — 첫날 수수료가 첫 장부값에 묻히면 안 된다(결정 엔진 F4와 일치)."""
+
+    def test_total_return_uses_start_equity_not_first_mark(self) -> None:
+        from toss_trader.paperlab import _book_metrics
+        d = date(2026, 9, 28)
+        curve = [(d, 999.20), (d + timedelta(days=1), 924.50)]
+        m = _book_metrics(1000.0, curve, trades=2, fees=0.8)
+        self.assertAlmostEqual(m.total_return, 924.50 / 1000.0 - 1.0)
+
+
 if __name__ == "__main__":
     unittest.main()
