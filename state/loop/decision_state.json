@@ -1,6 +1,6 @@
 {
-  "session_date": "2026-12-21",
-  "generated": "2026-12-21T21:32:50+00:00",
+  "session_date": "2026-12-22",
+  "generated": "2026-12-22T21:32:50+00:00",
   "books_dir": "C:\\Users\\mingh\\github\\toss-trader\\data\\paperlab",
   "states": {
     "btc_proxy_mstr_coin": "EVALUATING",
@@ -30,9 +30,9 @@
     "resid_mom_ndx": "WARMUP",
     "rsi2_tqqq": "EVALUATING",
     "simple_hibeta": "DEMOTED",
-    "simple_rsi_uvxy": "DEMOTED",
+    "simple_rsi_uvxy": "EVALUATING",
     "sma200_buffer_tqqq": "EVALUATING",
-    "tqqq_bh": "DEMOTED",
+    "tqqq_bh": "EVALUATING",
     "voltarget_3x": "EVALUATING"
   },
   "prev_states": {
@@ -48,7 +48,7 @@
     "hi52_mom_ndx": "WARMUP",
     "hibeta_basket": "DEMOTED",
     "holy_grail": "EVALUATING",
-    "holygrail_hibeta": "EVALUATING",
+    "holygrail_hibeta": "DEMOTED",
     "hot_rvol_swing": "EVALUATING",
     "lowvol_ndx": "WARMUP",
     "lrr_tqqq": "EVALUATING",
