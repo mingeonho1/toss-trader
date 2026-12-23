@@ -1,37 +1,37 @@
 # 매일 자동 스코어보드
 
-- 생성: `2026-12-23T06:25:03+09:00`  ·  모드: **live(실시세)**  ·  ET 세션: `2026-12-22T21:25+00:00`
+- 생성: `2026-12-24T06:25:02+09:00`  ·  모드: **live(실시세)**  ·  ET 세션: `2026-12-23T21:25+00:00`
 - 읽기 전용 · 주문 없음 · 멱등(같은 날 여러 번 실행해도 이력 중복 없음).
 - 단계: ok 11 / 실패 1 / 스킵 0.
-- 변경 이력: `2026-12-23T06:25:03+09:00 | steps ok=11/실패=1/스킵=0 | books=6 | shadow_trades=832 | mode=live(실시세)`
+- 변경 이력: `2026-12-24T06:25:02+09:00 | steps ok=11/실패=1/스킵=0 | books=6 | shadow_trades=832 | mode=live(실시세)`
 
 ## 단계 상태
 
 | 단계 | 상태 | 소요 | 비고 |
 |---|---|---:|---|
-| intraday_collect | ❌ failed | 18.3s | rc=1: {"summary": {"SPY_1m": {"error": "SPY 1m: 모든 소스 실패 → yahoo 429: SPY 1m | nasdaq: HTTPError: HTTP Error 403: Forbidden"}, "SPY_5m": {"error": "SPY 5m: 모든 소스 실패 → nasdaq: HTTPError: HTTP Error 403: Forbidden"}, "QQQ_1m": {"error": "QQQ 1m: 모든 소스 실패 → nasdaq: HTTPError: HTTP Error 403: Forbidden"}, "QQ |
+| intraday_collect | ❌ failed | 17.9s | rc=1: {"summary": {"SPY_1m": {"error": "SPY 1m: 모든 소스 실패 → yahoo 429: SPY 1m | nasdaq: HTTPError: HTTP Error 403: Forbidden"}, "SPY_5m": {"error": "SPY 5m: 모든 소스 실패 → nasdaq: HTTPError: HTTP Error 403: Forbidden"}, "QQQ_1m": {"error": "QQQ 1m: 모든 소스 실패 → nasdaq: HTTPError: HTTP Error 403: Forbidden"}, "QQ |
 | intraday_shadow | ✅ ok | 2.3s |  |
-| refresh_closes | ✅ ok | 36.7s |  |
+| refresh_closes | ✅ ok | 36.5s |  |
 | forward_paper | ✅ ok | 3.5s |  |
 | forward_lifecycle | ✅ ok | 1.4s |  |
-| dca_plan | ✅ ok | 1.5s |  |
+| dca_plan | ✅ ok | 1.6s |  |
 | tax_report | ✅ ok | 1.5s |  |
-| paperlab_universe_refresh | ✅ ok | 332.5s |  |
+| paperlab_universe_refresh | ✅ ok | 332.8s |  |
 | paperlab | ✅ ok | 69.4s |  |
 | daily_decision | ✅ ok | 0.5s |  |
-| llm_judge | ✅ ok | 31.2s |  |
-| market_judge | ✅ ok | 127.8s |  |
+| llm_judge | ✅ ok | 33.4s |  |
+| market_judge | ✅ ok | 103.0s |  |
 
 ## 포워드 페이퍼 (장부별 지분·낙폭, 시작 이후)
 
 | 장부 | 소스 | 지분 | 납입 | Money Return | 최대낙폭(원지분) | 스냅샷 |
 |---|---|---:|---:|---:|---:|---:|
-| B0 Lump-sum ETF (QQQ60/SCHD25/GLD15) | live | $91.25 | $100.00 | -8.75% | -12.62% | 96 |
-| B1 Dual momentum → IEF | live | $87.08 | $100.00 | -12.92% | -16.76% | 96 |
-| 200d regime filter → IEF | live | $86.36 | $100.00 | -13.64% | -18.57% | 96 |
-| SMA 20/60 trend top3 | live | $90.19 | $100.00 | -9.81% | -9.21% | 96 |
-| Lifecycle sleeve (QQQ/QLD) | live | $171.86 | $205.00 | -16.17% | -21.55% | 96 |
-| DCA-QQQ (lifecycle benchmark) | live | $190.01 | $205.00 | -7.31% | -10.90% | 96 |
+| B0 Lump-sum ETF (QQQ60/SCHD25/GLD15) | live | $92.10 | $100.00 | -7.90% | -12.62% | 97 |
+| B1 Dual momentum → IEF | live | $87.50 | $100.00 | -12.50% | -16.76% | 97 |
+| 200d regime filter → IEF | live | $86.35 | $100.00 | -13.65% | -18.57% | 97 |
+| SMA 20/60 trend top3 | live | $90.19 | $100.00 | -9.81% | -9.21% | 97 |
+| Lifecycle sleeve (QQQ/QLD) | live | $175.52 | $205.00 | -14.38% | -21.55% | 97 |
+| DCA-QQQ (lifecycle benchmark) | live | $192.23 | $205.00 | -6.23% | -10.90% | 97 |
 
 ## 인트라데이 섀도 (규칙별, 포지션 $30)
 

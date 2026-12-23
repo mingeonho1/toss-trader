@@ -1,6 +1,6 @@
 {
-  "session_date": "2026-12-22",
-  "generated": "2026-12-22T21:32:50+00:00",
+  "session_date": "2026-12-23",
+  "generated": "2026-12-23T21:32:50+00:00",
   "books_dir": "C:\\Users\\mingh\\github\\toss-trader\\data\\paperlab",
   "states": {
     "btc_proxy_mstr_coin": "EVALUATING",
@@ -9,11 +9,11 @@
     "ep_gap_swing": "EVALUATING",
     "ftlt": "EVALUATING",
     "ftlt_1x": "EVALUATING",
-    "ftlt_hibeta": "DEMOTED",
-    "ftlt_hibeta_psq": "DEMOTED",
+    "ftlt_hibeta": "RETIRED",
+    "ftlt_hibeta_psq": "RETIRED",
     "ftlt_moc": "EVALUATING",
     "hi52_mom_ndx": "WARMUP",
-    "hibeta_basket": "DEMOTED",
+    "hibeta_basket": "RETIRED",
     "holy_grail": "EVALUATING",
     "holygrail_hibeta": "DEMOTED",
     "hot_rvol_swing": "EVALUATING",
@@ -21,7 +21,7 @@
     "lrr_tqqq": "EVALUATING",
     "lrr_tqqq_sqqq": "EVALUATING",
     "lrs200_qqq": "EVALUATING",
-    "lrs200_tqqq": "DEMOTED",
+    "lrs200_tqqq": "RETIRED",
     "mom_top5_ndx": "EVALUATING",
     "nine_sig": "EVALUATING",
     "overnight_qqq": "EVALUATING",
@@ -29,7 +29,7 @@
     "qqq_bh": "EVALUATING",
     "resid_mom_ndx": "WARMUP",
     "rsi2_tqqq": "EVALUATING",
-    "simple_hibeta": "DEMOTED",
+    "simple_hibeta": "RETIRED",
     "simple_rsi_uvxy": "EVALUATING",
     "sma200_buffer_tqqq": "EVALUATING",
     "tqqq_bh": "EVALUATING",
@@ -63,9 +63,9 @@
     "resid_mom_ndx": "WARMUP",
     "rsi2_tqqq": "EVALUATING",
     "simple_hibeta": "DEMOTED",
-    "simple_rsi_uvxy": "DEMOTED",
+    "simple_rsi_uvxy": "EVALUATING",
     "sma200_buffer_tqqq": "EVALUATING",
-    "tqqq_bh": "DEMOTED",
+    "tqqq_bh": "EVALUATING",
     "voltarget_3x": "EVALUATING"
   }
 }
