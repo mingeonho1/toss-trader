@@ -1,6 +1,6 @@
 # Forward Lifecycle Paper (sleeve vs DCA-QQQ)
 
-- Generated: `2026-12-23T21:26:04.606809+00:00`
+- Generated: `2026-12-24T21:26:04.624418+00:00`
 - Price source: `live Toss`
 - Real orders: none. Virtual fills using current prices + cost model.
 - Plan start: `2026-09` · months remaining: `297`
@@ -10,15 +10,15 @@
 
 | Symbol | Price |
 |---|---:|
-| QQQ | $677.61 |
-| QLD | $77.14 |
+| QQQ | $679.52 |
+| QLD | $77.53 |
 
 ## Portfolios
 
 | Portfolio | Equity | Contributed | Money Return | E target | Cash | Positions | Note |
 |---|---:|---:|---:|---:|---:|---|---|
-| lifecycle_sleeve | $175.52 | $205.00 | -14.38% | 2.000 | $0.00 | QLD:2.2754 |  |
-| dca_qqq | $192.23 | $205.00 | -6.23% | n/a | $0.00 | QQQ:0.2837 |  |
+| lifecycle_sleeve | $176.41 | $205.00 | -13.95% | 2.000 | $0.00 | QLD:2.2754 |  |
+| dca_qqq | $192.77 | $205.00 | -5.96% | n/a | $0.00 | QQQ:0.2837 |  |
 
 ## Notes
 

@@ -1942,6 +1942,26 @@
           "E": null
         }
       }
+    },
+    {
+      "ts": "2026-12-24T21:26:04.624418+00:00",
+      "date": "2026-12-25",
+      "prices": {
+        "QQQ": 679.52,
+        "QLD": 77.53
+      },
+      "portfolios": {
+        "lifecycle_sleeve": {
+          "equity": 176.41051025982966,
+          "contributed": 205.0,
+          "E": 2.0
+        },
+        "dca_qqq": {
+          "equity": 192.7721026676249,
+          "contributed": 205.0,
+          "E": null
+        }
+      }
     }
   ],
   "portfolios": {
