@@ -2082,6 +2082,26 @@
           "E": null
         }
       }
+    },
+    {
+      "ts": "2026-12-31T21:26:05.212993+00:00",
+      "date": "2027-01-01",
+      "prices": {
+        "QQQ": 661.9,
+        "QLD": 73.46
+      },
+      "portfolios": {
+        "lifecycle_sleeve": {
+          "equity": 202.02757309120776,
+          "contributed": 240.0,
+          "E": 2.0
+        },
+        "dca_qqq": {
+          "equity": 222.65138400256703,
+          "contributed": 240.0,
+          "E": null
+        }
+      }
     }
   ],
   "portfolios": {
@@ -2089,8 +2109,8 @@
       "cash": 0.0,
       "positions": {
         "QLD": {
-          "quantity": 2.2753838547637,
-          "avg_price": 89.82521303104748
+          "quantity": 2.750171155611323,
+          "avg_price": 87.00627706430618
         }
       },
       "fills": [
@@ -2129,18 +2149,27 @@
           "cost": 0.10468594217347957,
           "dt": "2026-12-01",
           "realized_pnl": 0.0
+        },
+        {
+          "symbol": "QLD",
+          "side": "BUY",
+          "quantity": 0.4747873008476231,
+          "price": 73.49673,
+          "cost": 0.10468594217347957,
+          "dt": "2027-01-01",
+          "realized_pnl": 0.0
         }
       ],
-      "total_contributed": 205.0,
-      "last_contribution_period": "2026-12",
+      "total_contributed": 240.0,
+      "last_contribution_period": "2027-01",
       "initialized": true
     },
     "dca_qqq": {
       "cash": 0.0,
       "positions": {
         "QQQ": {
-          "quantity": 0.2836886370785627,
-          "avg_price": 720.4618471375501
+          "quantity": 0.3363822087967473,
+          "avg_price": 711.3400985007612
         }
       },
       "fills": [
@@ -2179,12 +2208,21 @@
           "cost": 0.10468594217347957,
           "dt": "2026-12-01",
           "realized_pnl": 0.0
+        },
+        {
+          "symbol": "QQQ",
+          "side": "BUY",
+          "quantity": 0.052693571718184604,
+          "price": 662.23095,
+          "cost": 0.10468594217347957,
+          "dt": "2027-01-01",
+          "realized_pnl": 0.0
         }
       ],
-      "total_contributed": 205.0,
-      "last_contribution_period": "2026-12",
+      "total_contributed": 240.0,
+      "last_contribution_period": "2027-01",
       "initialized": true
     }
   },
-  "months_remaining": 297
+  "months_remaining": 296
 }
